@@ -1,10 +1,14 @@
 @echo off
-rem Builds the Android release APK and signs it with the release key in the signing folder.
-rem The result is apk\fuwa-plan-latest.apk. Progress is written to apk\build-log.txt.
+rem Builds the Android APK and signs it. The result is apk\fuwa-plan-latest.apk; progress is written to apk\build-log.txt.
+rem Same tools as Fuwa Focus: Android Studio (for Java and the Android SDK + NDK), Node.js and Rust.
+rem The first time, it makes Fuwa Plan's own signing key in signing\ (never put in git). BACK THAT FOLDER UP:
+rem every later update has to be signed with the same key, or phones refuse it.
 setlocal
 set "HERE=%~dp0"
 set "OUT=%HERE%apk"
+set "SIGN=%HERE%signing"
 set "LOG=%OUT%\build-log.txt"
+if not exist "%OUT%" mkdir "%OUT%"
 echo RUNNING> "%OUT%\build-status.txt"
 cd /d "%HERE%app"
 if not defined JAVA_HOME set "JAVA_HOME=C:\Program Files\Android\Android Studio\jbr"
@@ -13,31 +17,35 @@ if not defined NDK_HOME for /d %%d in ("%ANDROID_HOME%\ndk\*") do set "NDK_HOME=
 echo JAVA_HOME=%JAVA_HOME% > "%LOG%"
 echo ANDROID_HOME=%ANDROID_HOME% >> "%LOG%"
 echo NDK_HOME=%NDK_HOME% >> "%LOG%"
-rem Bring the packages in line with package.json first (new plugins get installed here).
+echo Installing packages...
 call npm install --no-audit --no-fund >> "%LOG%" 2>&1
 if errorlevel 1 goto fail
-rem Only 64-bit ARM phones (nearly every phone from the last ten years): a quarter of the compiling of all four kinds,
-rem and a much smaller APK. "set FUWA_ALL_ABIS=1" first to build for old 32-bit phones and emulators too.
+rem Only 64-bit ARM phones (nearly every phone from the last ten years). "set FUWA_ALL_ABIS=1" first for all kinds.
 set "ABI=--target aarch64"
 if defined FUWA_ALL_ABIS set "ABI="
+echo Building (several minutes the first time)...
 call npm run tauri android build -- --apk %ABI% >> "%LOG%" 2>&1
 if errorlevel 1 goto fail
 set "APK=%HERE%app\src-tauri\gen\android\app\build\outputs\apk\universal\release\app-universal-release-unsigned.apk"
 if not exist "%APK%" goto fail
 for /d %%d in ("%ANDROID_HOME%\build-tools\*") do set "BT=%%d"
-rem Sign with the release key in the signing folder (never committed). Without it, fall back to the test key.
-set "KS=%HERE%signing\fuwa-plan-release.keystore"
-if exist "%KS%" (
-  call "%BT%\apksigner.bat" sign --ks "%KS%" --ks-key-alias fuwa --ks-pass "file:%HERE%signing\keystore-password.txt" --out "%OUT%\fuwa-plan-latest.apk" "%APK%" >> "%LOG%" 2>&1
-) else (
-  echo No release key found, signing with the test key. >> "%LOG%"
-  call "%BT%\apksigner.bat" sign --ks "%OUT%\debug.keystore" --ks-pass pass:android --out "%OUT%\fuwa-plan-latest.apk" "%APK%" >> "%LOG%" 2>&1
+set "KS=%SIGN%\fuwa-plan-release.keystore"
+set "PW=%SIGN%\keystore-password.txt"
+if not exist "%KS%" (
+  echo Making Fuwa Plan's signing key in the signing folder. Back that folder up!
+  if not exist "%SIGN%" mkdir "%SIGN%"
+  powershell -NoProfile -Command "$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [IO.File]::WriteAllText('%PW%', [Convert]::ToBase64String($b).Replace('/','x').Replace('+','y'))" >> "%LOG%" 2>&1
+  call "%JAVA_HOME%\bin\keytool.exe" -genkeypair -keystore "%KS%" -alias fuwa -keyalg RSA -keysize 4096 -validity 36500 -storepass:file "%PW%" -keypass:file "%PW%" -dname "CN=Fuwa Plan" >> "%LOG%" 2>&1
+  if errorlevel 1 goto fail
 )
+call "%BT%\apksigner.bat" sign --ks "%KS%" --ks-key-alias fuwa --ks-pass "file:%PW%" --out "%OUT%\fuwa-plan-latest.apk" "%APK%" >> "%LOG%" 2>&1
 if errorlevel 1 goto fail
-rem Note which version the APK is, so the desktop app of that same version can hand it to a paired phone ("Update from the PC").
+rem Note which version the APK is, so the PC app of that same version can hand it to a paired phone ("Update").
 for /f "delims=" %%v in ('node -p "require('./package.json').version"') do echo %%v> "%OUT%\fuwa-plan-latest.version"
 echo DONE> "%OUT%\build-status.txt"
+echo Done: apk\fuwa-plan-latest.apk
 exit /b 0
 :fail
 echo FAILED> "%OUT%\build-status.txt"
+echo Something went wrong. The details are in apk\build-log.txt
 exit /b 1
