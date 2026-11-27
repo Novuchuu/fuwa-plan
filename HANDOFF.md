@@ -12,7 +12,7 @@ Where things are, for whoever picks this up next (person or Claude).
 | First launch screen | Later. A new install starts with seven example categories (rename or archive them). |
 | "Focus on this in Fuwa Focus" | Opens Fuwa Focus and copies the task's name. Fuwa Focus taking the name by itself comes later. |
 | App icon | A first go (the day bar with the flower), `app/app-icon.png`. Regenerate with `npx tauri icon app-icon.png`. |
-| Donate | The row is there; no link yet. |
+| Donate | None until 1.0 (no donate links in any Fuwa app before then). |
 | "What's new" card | Built (`src/lib/whatsNew.ts`, `ui/WhatsNew.svelte`), the same as Fuwa Note's. Empty for 0.1.0; add an entry from the next release on. |
 | PC updates | Settings → About → Updates, only on the PC with the project folder (like Fuwa Note). |
 
