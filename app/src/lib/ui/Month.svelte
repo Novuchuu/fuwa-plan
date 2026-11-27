@@ -62,8 +62,8 @@
   .heads span { text-align: center; font-size: 11px; font-weight: 700; color: var(--faint); padding-bottom: 4px; }
   .cell { border: 0; background: none; padding: 4px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .num { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-size: 14px; font-weight: 700; color: var(--soft); }
-  .num.today { background: var(--ink); color: #fbf8f4; }
-  .out .num { color: #c4bdc9; font-weight: 500; }
+  .num.today { background: var(--accent); color: var(--accent-ink); }
+  .out .num { color: var(--fainter); font-weight: 500; }
   .out .stripe { opacity: 0.45; }
   .due { width: 9px; height: 9px; border-radius: 50%; }
   .due.open { border: 2px solid var(--ink); }

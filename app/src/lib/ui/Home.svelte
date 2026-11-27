@@ -82,13 +82,13 @@
 </div>
 
 {#if away}
-  <button type="button" class="pill" onclick={() => toToday()}>Today <Icon name="down" size={16} color="#FBF8F4" /></button>
+  <button type="button" class="pill" onclick={() => toToday()}>Today <Icon name="down" size={16} /></button>
 {/if}
 
 <style>
   .home { display: flex; flex-direction: column; gap: 10px; padding-bottom: 40px; }
   .sentinel { height: 1px; }
   .anchor { scroll-margin-top: 12px; }
-  .pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 20px; border: 0; border-radius: 23px; background: var(--ink); color: #fbf8f4; font-size: 15px; font-weight: 700; box-shadow: 0 8px 24px rgba(59, 55, 68, 0.3); animation: rise 0.2s ease-out; }
+  .pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 20px; border: 0; border-radius: 23px; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 700; box-shadow: 0 8px 24px rgba(59, 55, 68, 0.3); animation: rise 0.2s ease-out; }
   @keyframes rise { from { transform: translate(-50%, 10px); opacity: 0; } }
 </style>

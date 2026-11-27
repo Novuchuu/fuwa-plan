@@ -72,5 +72,5 @@
   .foot button { flex: 1; height: 48px; border: 0; border-radius: 14px; font-size: 15px; font-weight: 800; }
   .del { background: none; color: var(--danger); }
   .edit { background: var(--bg); }
-  .edit.dark { background: var(--ink); color: #fbf8f4; }
+  .edit.dark { background: var(--accent); color: var(--accent-ink); }
 </style>

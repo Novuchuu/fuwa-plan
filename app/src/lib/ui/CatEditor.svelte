@@ -64,6 +64,6 @@
   .arrow { color: var(--faint); }
   .btns { display: flex; gap: 8px; margin-top: 4px; }
   .btn { flex: 1; height: 48px; border: 0; border-radius: 14px; background: var(--bg); font-size: 15px; font-weight: 700; }
-  .btn.dark { background: var(--ink); color: #fbf8f4; }
+  .btn.dark { background: var(--accent); color: var(--accent-ink); }
   .btn:disabled { opacity: 0.5; }
 </style>

@@ -139,7 +139,7 @@
   .askBox b { font-size: 18px; font-weight: 800; }
   .askBox p { margin: 0 0 4px; font-size: 14px; color: var(--soft); }
   .btn { height: 48px; border: 0; border-radius: 14px; background: var(--bg); font-size: 15px; font-weight: 700; }
-  .btn.dark { background: var(--ink); color: #fbf8f4; }
-  .btn.red { background: #f6dfe2; color: var(--danger); }
+  .btn.dark { background: var(--accent); color: var(--accent-ink); }
+  .btn.red { background: color-mix(in srgb, var(--danger) 14%, var(--card-solid)); color: var(--danger); }
   .btn.plain { background: none; color: var(--faint); font-size: 14px; }
 </style>
