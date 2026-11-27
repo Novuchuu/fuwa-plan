@@ -1,0 +1,59 @@
+package com.novuchuu.fuwaplan
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.wifi.WifiManager
+import android.os.Bundle
+import android.webkit.WebView
+import androidx.activity.enableEdgeToEdge
+
+class MainActivity : TauriActivity() {
+  // Sync: many phones drop broadcasts on the Wi-Fi unless an app asks for them. While the app is open it does,
+  // so other devices can find this phone (phone-to-phone sync); let go as soon as it's in the background.
+  private var wifiLock: WifiManager.MulticastLock? = null
+
+  override fun onResume() {
+    super.onResume()
+    try {
+      val lock = wifiLock ?: (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
+        .createMulticastLock("fuwa-plan-sync").also { it.setReferenceCounted(false); wifiLock = it }
+      lock.acquire()
+    } catch (_: Exception) {
+      // No Wi-Fi here: sync just won't find anything.
+    }
+  }
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()
+    // Keep the opening screen up until the app's first picture is ready (Launch.kt).
+    Launch.starting()
+    super.onCreate(savedInstanceState)
+    Launch.hold(this)
+    // Opened from another device's pairing QR code (PairLinks.kt).
+    PairLinks.take(intent)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    PairLinks.take(intent)
+  }
+
+  override fun onPause() {
+    super.onPause()
+    try { wifiLock?.release() } catch (_: Exception) {}
+  }
+
+  // Let the page save files (FileBridge.kt), pair from a scanned code (PairLinks.kt), install an update from the
+  // PC (UpdateInstaller.kt) and say when its first picture is ready (Launch.kt). The web view only loads the
+  // app's own pages.
+  @SuppressLint("JavascriptInterface")
+  override fun onWebViewCreate(webView: WebView) {
+    super.onWebViewCreate(webView)
+    webView.addJavascriptInterface(FileBridge(this), "FuwaFiles")
+    webView.addJavascriptInterface(PairLinks.Bridge(this), "FuwaPair")
+    webView.addJavascriptInterface(UpdateInstaller.Bridge(this), "FuwaUpdate")
+    webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
+  }
+}

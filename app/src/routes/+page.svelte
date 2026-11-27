@@ -1,0 +1,138 @@
+<script lang="ts">
+  import '../app.css';
+  import { onMount } from 'svelte';
+  import HoldMenu from '@fuwa/core/ui/HoldMenu.svelte';
+  import Sheet from '@fuwa/core/ui/Sheet.svelte';
+  import PairAsk from '@fuwa/core/ui/PairAsk.svelte';
+  import SyncToast from '@fuwa/core/ui/SyncToast.svelte';
+  import { appDrawn, takePairLink } from '@fuwa/core/native';
+  import { P, S, ui, load, startClock, saver, itemOf, groupOf, catOf } from '$lib/store.svelte';
+  import { indexDays, dayView } from '$lib/days';
+  import { nav, removeIds } from '$lib/nav.svelte';
+  import { rescheduleSoon, startDesktopReminders } from '$lib/reminders';
+  import TopBar from '$lib/ui/TopBar.svelte';
+  import Home from '$lib/ui/Home.svelte';
+  import Month from '$lib/ui/Month.svelte';
+  import Categories from '$lib/ui/Categories.svelte';
+  import CatSheet from '$lib/ui/CatSheet.svelte';
+  import CatEditor from '$lib/ui/CatEditor.svelte';
+  import Settings from '$lib/ui/Settings.svelte';
+  import Editor from '$lib/ui/Editor.svelte';
+  import Details from '$lib/ui/Details.svelte';
+  import DayCard from '$lib/ui/DayCard.svelte';
+  import Toast from '$lib/ui/Toast.svelte';
+
+  let scroller = $state<HTMLElement>();
+  let home = $state<ReturnType<typeof Home>>();
+  let pairLink = $state('');
+  let editCat = $state('');
+
+  const detailItem = $derived(nav.detail ? itemOf(nav.detail) : undefined);
+  const deleting = $derived(nav.askDelete ? itemOf(nav.askDelete) : undefined);
+  const deletingGroup = $derived(deleting ? groupOf(deleting) : []);
+
+  onMount(() => {
+    const stops: (() => void)[] = [];
+    (async () => {
+      await load();
+      requestAnimationFrame(() => appDrawn());
+      stops.push(startClock(), startDesktopReminders(), saver.onChange(rescheduleSoon));
+      rescheduleSoon();
+      stops.push(await S.startSyncHost());
+      stops.push(S.startAutoSync());
+    })();
+    const checkLink = () => {
+      const l = takePairLink('fuwaplan');
+      if (l) pairLink = l;
+    };
+    checkLink();
+    const t = setInterval(() => document.visibilityState === 'visible' && checkLink(), 1500);
+    const away = () => document.visibilityState === 'hidden' && saver.saveNow();
+    document.addEventListener('visibilitychange', away);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', away);
+      stops.forEach((f) => f());
+    };
+  });
+
+  /* A new screen starts at its top (Coming up starts at today). */
+  $effect(() => {
+    void nav.view;
+    if (nav.view !== 'home') scroller?.scrollTo({ top: 0 });
+  });
+</script>
+
+<svelte:head><meta name="color-scheme" content="light" /></svelte:head>
+
+<div class="app">
+  <div class="topbar"><TopBar onhome={() => home?.toToday()} /></div>
+  <main class="scroll" bind:this={scroller}>
+    {#if !ui.loaded}
+      <div class="loading" aria-busy="true"></div>
+    {:else if ui.loadError}
+      <div class="err"><b>Your plan couldn't be opened.</b><p>{ui.loadError}</p><p>Nothing was changed. Restore a backup from Settings, or close and open the app again.</p></div>
+    {:else if nav.view === 'home'}
+      {#key ui.today}<Home bind:this={home} {scroller} />{/key}
+    {:else if nav.view === 'month'}
+      <Month />
+    {:else if nav.view === 'cats'}
+      <div class="stack"><Categories onedit={(id) => (editCat = id)} /></div>
+    {:else}
+      <Settings />
+    {/if}
+  </main>
+</div>
+
+{#if nav.editor}{#key nav.editor}<Editor open={nav.editor} />{/key}{/if}
+
+<Sheet open={!!detailItem} onclose={() => (nav.detail = '')} label={detailItem?.title ?? ''}>
+  {#if detailItem}<Details item={detailItem} />{/if}
+</Sheet>
+
+<Sheet open={!!nav.daySheet} onclose={() => (nav.daySheet = '')} label="Day">
+  {#if nav.daySheet}<DayCard view={dayView(nav.daySheet, indexDays(P.items), P.settings)} past={nav.daySheet < ui.today} />{/if}
+</Sheet>
+
+<Sheet open={!!nav.catSheet} onclose={() => (nav.catSheet = '')} label={nav.catSheet ? catOf(nav.catSheet).name : ''} tall>
+  {#if nav.catSheet}<CatSheet id={nav.catSheet} onedit={(id) => (editCat = id)} />{/if}
+</Sheet>
+
+<Sheet open={!!editCat} onclose={() => (editCat = '')} label="Edit category">
+  {#if editCat}<CatEditor id={editCat} onclose={() => (editCat = '')} />{/if}
+</Sheet>
+
+{#if deleting}
+  <div class="askBack" role="presentation">
+    <div class="askBox" role="alertdialog" aria-modal="true" aria-labelledby="delT">
+      <b id="delT">Delete {deleting.title}?</b>
+      <p>It's also on {deletingGroup.length - 1} other day{deletingGroup.length > 2 ? 's' : ''}.</p>
+      <button type="button" class="btn dark" onclick={() => { const d = deleting; nav.askDelete = ''; if (d) removeIds([d.id], d.title); }}>Just this one</button>
+      <button type="button" class="btn red" onclick={() => { const ids = deletingGroup.map((x) => x.id); const title = deleting?.title ?? ''; nav.askDelete = ''; removeIds(ids, title); }}>All {deletingGroup.length}</button>
+      <button type="button" class="btn plain" onclick={() => (nav.askDelete = '')}>Keep</button>
+    </div>
+  </div>
+{/if}
+
+<HoldMenu />
+<PairAsk s={S} bind:link={pairLink} />
+<SyncToast s={S} />
+<Toast />
+
+<style>
+  .app { height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
+  .topbar { flex-shrink: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 8px; background: var(--bg); }
+  .scroll { position: relative; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .loading { height: 60vh; }
+  .err { background: var(--card); border-radius: 18px; padding: 16px; }
+  .err p { color: var(--soft); font-size: 14px; }
+  .askBack { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 30px; background: rgba(59, 55, 68, 0.35); }
+  .askBox { width: min(330px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 24px; background: var(--card); box-shadow: 0 10px 30px rgba(59, 55, 68, 0.2); }
+  .askBox b { font-size: 18px; font-weight: 800; }
+  .askBox p { margin: 0 0 4px; font-size: 14px; color: var(--soft); }
+  .btn { height: 48px; border: 0; border-radius: 14px; background: var(--bg); font-size: 15px; font-weight: 700; }
+  .btn.dark { background: var(--ink); color: #fbf8f4; }
+  .btn.red { background: #f6dfe2; color: var(--danger); }
+  .btn.plain { background: none; color: var(--faint); font-size: 14px; }
+</style>

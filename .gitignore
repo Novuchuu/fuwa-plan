@@ -1,0 +1,17 @@
+# For when this folder goes under git: keep build output, installers, backups and signing keys out.
+apk/*.apk
+apk/*.idsig
+apk/build-log.txt
+apk/build-status.txt
+*.keystore
+*.jks
+*.tgz
+Fuwa Plan Setup.exe
+tools/last-update-log.txt
+signing/
+*.tgz.part
+release/
+apk/*.version
+tools/last-build-log.txt
+*.lnk
+tools/build-times.json

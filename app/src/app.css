@@ -1,0 +1,90 @@
+/* Fuwa Plan's one soft look (the "Fuwa Plan" canvas, final row). */
+@import '@fontsource/m-plus-rounded-1c/400.css';
+@import '@fontsource/m-plus-rounded-1c/500.css';
+@import '@fontsource/m-plus-rounded-1c/700.css';
+@import '@fontsource/m-plus-rounded-1c/800.css';
+
+:root {
+  --bg: #f4f0eb;
+  --card: #fbf8f4;
+  --ink: #3b3744;
+  --soft: #6e6878;
+  --faint: #8a8393;
+  --fainter: #a39cab;
+  --rule: #ede8ef;
+  --rule-strong: #d9d2dd;
+  --track: #ede8ef;
+  --dash: #cfc8d4;
+  --accent: #e3b7c2;
+  --accent-soft: #f4e6ea;
+  --rose: #9e5468;
+  --sage: #4f6e5d;
+  --red: #e0363c;
+  --danger: #c4374a;
+  --shadow: 0 6px 24px rgba(91, 72, 96, 0.1);
+  color-scheme: light;
+  font-family: 'M PLUS Rounded 1c', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  overscroll-behavior-y: none;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Tap and hold (fuwa-core hold.svelte.ts): no text selection or the phone's own long-press menu. */
+.pressable {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.pressable.pressing {
+  transform: scale(0.98);
+}
+.label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--soft);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

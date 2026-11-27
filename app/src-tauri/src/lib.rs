@@ -1,0 +1,173 @@
+//! Fuwa Plan's native side. Most of it is the shared `fuwa-core` crate (next to this app: Documents\fuwa-core);
+//! this file has the thin commands the page calls.
+
+use tauri::Manager;
+
+mod files;
+mod pc;
+mod sync;
+mod update;
+
+/// The shape of the synced data (src/lib/plan.ts). Bump it whenever that changes: devices only sync with the
+/// same format, because an older app would drop what it doesn't know about and the result is saved on both.
+/// 1: 0.1.0.
+pub const SYNC_FORMAT: u64 = 1;
+
+/// The app's saved data, read once at start. None on a first start.
+#[tauri::command(async)]
+fn load_state(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fuwa_core::state::read(&dir)
+}
+
+/// Save the app's data (never half-written). Returns the space left on the device afterwards (bytes; None if unknown).
+#[tauri::command(async)]
+fn save_state(app: tauri::AppHandle, data: String) -> Result<Option<u64>, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fuwa_core::state::write(&dir, &data)?;
+    Ok(fuwa_core::state::free_space(&dir))
+}
+
+/// The home-screen widgets cannot read the page's storage, so the page hands them a small summary here,
+/// inside the app's private data folder.
+#[tauri::command]
+fn save_widget(app: tauri::AppHandle, data: String) -> Result<(), String> {
+    if data.len() > 32 * 1024 {
+        return Err("widget data too large".into());
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("widget.json"), data).map_err(|e| e.to_string())
+}
+
+/// Whether this copy can update itself from the project folder on this PC, and whether there is anything new.
+#[tauri::command]
+fn update_info() -> update::UpdateInfo {
+    update::info()
+}
+
+/// Open the updater window and close the app so it can be replaced.
+#[tauri::command]
+fn update_start(app: tauri::AppHandle) -> bool {
+    let started = update::start();
+    if started {
+        app.exit(0);
+    }
+    started
+}
+
+/// Today's automatic backup on the desktop: one file per day in the app's data folder.
+#[tauri::command]
+fn save_backup(app: tauri::AppHandle, day: String, data: String) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("backups");
+    fuwa_core::backup::write(&dir, &day, &data)
+}
+
+/// Show the folder of automatic backups in File Explorer.
+#[tauri::command]
+fn open_backups(app: tauri::AppHandle) -> bool {
+    let Ok(base) = app.path().app_data_dir() else { return false };
+    let dir = base.join("backups");
+    let _ = std::fs::create_dir_all(&dir);
+    #[cfg(windows)]
+    let opened = std::process::Command::new("explorer.exe").arg(&dir).spawn().is_ok();
+    #[cfg(not(windows))]
+    let opened = false;
+    opened
+}
+
+/// Save a file the person asked for (a backup) into their Downloads folder, and return where it went.
+#[tauri::command]
+fn save_file(app: tauri::AppHandle, name: String, data: String) -> Result<String, String> {
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    files::save(&dir, &name, &data).map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Show the file save_file last wrote, selected in File Explorer.
+#[tauri::command]
+fn show_saved() -> bool {
+    files::show_last()
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    fuwa_core::configure(fuwa_core::AppInfo {
+        scheme: "fuwaplan",
+        slug: "fuwa-plan",
+        version: env!("CARGO_PKG_VERSION"),
+        format: SYNC_FORMAT,
+        tcp_port: 47331,
+        discovery_port: 47332,
+    });
+    let builder = tauri::Builder::default();
+    // On the PC a second start brings the open window forward instead of opening a second copy.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.unminimize();
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
+    }));
+    // The phone's own haptics: the small tick when a hold opens its menu, the buzz when something is done.
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_haptics::init());
+    builder
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            // Listen for paired devices (only once one is paired). Phones too, for phone-to-phone sync.
+            sync::start(app.handle());
+            #[cfg(windows)]
+            {
+                let _ = pc::tray(app);
+                if std::env::args().any(|a| a == pc::HIDDEN_ARG) {
+                    if let Some(w) = app.get_webview_window("main") {
+                        let _ = w.hide();
+                    }
+                }
+            }
+            Ok(())
+        })
+        .on_window_event(|w, e| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                if pc::to_tray() {
+                    api.prevent_close();
+                    let _ = w.hide();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            save_widget,
+            sync::sync_reply,
+            sync::sync_set_name,
+            sync::sync_offer,
+            sync::sync_offer_cancel,
+            sync::sync_me,
+            sync::sync_peers,
+            sync::sync_forget,
+            sync::sync_read_link,
+            sync::sync_pair_link,
+            sync::sync_pair_code,
+            sync::sync_open,
+            sync::sync_send,
+            sync::sync_finish,
+            sync::sync_cancel,
+            sync::sync_get_update,
+            pc::pc_close_to_tray,
+            pc::pc_autostart,
+            pc::pc_set_autostart,
+            pc::pc_tray_status,
+            load_state,
+            save_state,
+            update_info,
+            update_start,
+            save_backup,
+            open_backups,
+            save_file,
+            show_saved
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
