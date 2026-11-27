@@ -11,7 +11,7 @@ Where things are, for whoever picks this up next (person or Claude).
 | Phone widgets | Today (4×2) and Due next (2×2 and up: small shows one, medium three, large as many as fit). Drawn as one picture each in `Widgets.kt` from `widget.json` (`src/lib/widgets.ts`). Type-checked here against stand-ins for Android's classes, not yet built into an APK. |
 | First launch screen | Later. A new install starts with seven example categories (rename or archive them). |
 | "Focus on this in Fuwa Focus" | Opens Fuwa Focus and copies the task's name. Fuwa Focus taking the name by itself comes later. |
-| App icon | A first go (the day bar with the flower), `app/app-icon.png`. Regenerate with `npx tauri icon app-icon.png`. |
+| App icon | A calendar page with a rose flower (picked 27 Nov 2026), `app/app-icon.png`. Android uses its own padded foreground (`mipmap-*/ic_launcher_foreground.png`) on `#F3E3E7`, because `tauri icon` makes it full-bleed and the round mask would cut the corners off: redo those after regenerating. Regenerate with `npx tauri icon app-icon.png`. |
 | Donate | None until 1.0 (no donate links in any Fuwa app before then). |
 | "What's new" card | Built (`src/lib/whatsNew.ts`, `ui/WhatsNew.svelte`), the same as Fuwa Note's. Empty for 0.1.0; add an entry from the next release on. |
 | PC updates | Settings → About → Updates, only on the PC with the project folder (like Fuwa Note). |
