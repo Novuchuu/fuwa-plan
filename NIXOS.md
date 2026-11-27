@@ -62,7 +62,7 @@ ports, use `{ programs.fuwa-plan = { enable = true; openFirewall = false; }; }`.
 ## Without the module
 
 `nix profile install ~/fuwa-plan` installs it for your user only. Sync with the phone then needs the ports open
-yourself: TCP 47331 and UDP 47332 in `networking.firewall`.
+yourself: TCP 47341 and UDP 47342 in `networking.firewall`.
 
 ## If the window is blank
 

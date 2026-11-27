@@ -96,8 +96,8 @@ pub fn run() {
         slug: "fuwa-plan",
         version: env!("CARGO_PKG_VERSION"),
         format: SYNC_FORMAT,
-        tcp_port: 47331,
-        discovery_port: 47332,
+        tcp_port: 47341,
+        discovery_port: 47342,
     });
     let builder = tauri::Builder::default();
     // On the PC a second start brings the open window forward instead of opening a second copy.

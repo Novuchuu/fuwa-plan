@@ -25,7 +25,7 @@ in
       type = lib.types.bool;
       default = true;
       description = ''
-        Open TCP port 47331 (sync) and UDP port 47332 (a phone looking for this computer) so a paired
+        Open TCP port 47341 (sync) and UDP port 47342 (a phone looking for this computer) so a paired
         phone can sync over Wi-Fi. The app refuses connections from outside the local network either way.
       '';
     };
@@ -34,8 +34,8 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ cfg.package ];
     networking.firewall = lib.mkIf cfg.openFirewall {
-      allowedTCPPorts = [ 47331 ];
-      allowedUDPPorts = [ 47332 ];
+      allowedTCPPorts = [ 47341 ];
+      allowedUDPPorts = [ 47342 ];
     };
   };
 }

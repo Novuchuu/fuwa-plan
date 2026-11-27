@@ -22,11 +22,14 @@
   import Details from '$lib/ui/Details.svelte';
   import DayCard from '$lib/ui/DayCard.svelte';
   import Toast from '$lib/ui/Toast.svelte';
+  import WhatsNew from '$lib/ui/WhatsNew.svelte';
+  import { NEWS_VERSION } from '$lib/whatsNew';
 
   let scroller = $state<HTMLElement>();
   let home = $state<ReturnType<typeof Home>>();
   let pairLink = $state('');
   let editCat = $state('');
+  let newsClosed = $state(false);
 
   const detailItem = $derived(nav.detail ? itemOf(nav.detail) : undefined);
   const deleting = $derived(nav.askDelete ? itemOf(nav.askDelete) : undefined);
@@ -122,6 +125,10 @@
 {/if}
 
 <HoldMenu />
+{#if ui.loaded && NEWS_VERSION && P.device.news !== NEWS_VERSION && !newsClosed && !pairLink}
+  <WhatsNew onclose={() => (newsClosed = true)} />
+{/if}
+
 <PairAsk s={S} bind:link={pairLink} />
 <SyncToast s={S} />
 <Toast />

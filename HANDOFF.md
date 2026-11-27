@@ -13,6 +13,8 @@ Where things are, for whoever picks this up next (person or Claude).
 | "Focus on this in Fuwa Focus" | Opens Fuwa Focus and copies the task's name. Fuwa Focus taking the name by itself comes later. |
 | App icon | A first go (the day bar with the flower), `app/app-icon.png`. Regenerate with `npx tauri icon app-icon.png`. |
 | Donate | The row is there; no link yet. |
+| "What's new" card | Built (`src/lib/whatsNew.ts`, `ui/WhatsNew.svelte`), the same as Fuwa Note's. Empty for 0.1.0; add an entry from the next release on. |
+| PC updates | Settings → About → Updates, only on the PC with the project folder (like Fuwa Note). |
 
 ## How it's put together
 
@@ -23,7 +25,7 @@ Where things are, for whoever picks this up next (person or Claude).
 - `app/src/lib/nav.svelte.ts`: which screen/sheet is open, quick actions, Undo.
 - `app/src/lib/reminders.ts`: phone reminders are handed to Android ahead of time; the desktop posts them while open.
 - `app/src/lib/ui/`: one file per piece of screen.
-- `app/src-tauri/src/lib.rs`: thin commands over the fuwa-core crate. Sync uses ports 47331/47332 and the
+- `app/src-tauri/src/lib.rs`: thin commands over the fuwa-core crate. Sync uses ports 47341/47342 and the
   `fuwaplan://pair` link, so it never mixes with Fuwa Focus.
 - Android: `app/src-tauri/gen/android` (package `com.novuchuu.fuwaplan`), from Fuwa Focus's, without its widgets.
   `AppLinks.kt` opens the other Fuwa apps.

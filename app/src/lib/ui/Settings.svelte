@@ -1,10 +1,11 @@
 <script lang="ts">
   import Sheet from '@fuwa/core/ui/Sheet.svelte';
   import SyncPage from '@fuwa/core/ui/SyncPage.svelte';
-  import { allowNotifications, saveFile, onDesktopApp, openBackups } from '@fuwa/core/native';
+  import { onMount } from 'svelte';
+  import { allowNotifications, saveFile, onDesktopApp, openBackups, updateInfo, updateStart, type UpdateInfo } from '@fuwa/core/native';
   import { clock, today } from '@fuwa/core/dates';
   import type { Reminder } from '../plan';
-  import { P, S, setSettings, backupText, readBackup, restore, updateCat, save, tonesOf } from '../store.svelte';
+  import { P, S, setSettings, backupText, readBackup, restore, updateCat, save, saver, tonesOf } from '../store.svelte';
   import { reminderText } from '../fmt';
   import { toast } from '../nav.svelte';
   import { OTHER_APPS } from '../apps';
@@ -12,7 +13,7 @@
   import Icon from './Icon.svelte';
 
   /* Settings: sync, reminders, the day bar, your data, and about. Each row opens a small sheet. */
-  type Open = '' | 'sync' | 'notify' | 'newRem' | 'quiet' | 'bar' | 'week' | 'restore' | 'archived' | 'apps' | 'donate';
+  type Open = '' | 'sync' | 'notify' | 'newRem' | 'quiet' | 'bar' | 'week' | 'restore' | 'archived' | 'apps' | 'donate' | 'update';
   let open = $state<Open>('');
   const close = () => (open = '');
 
@@ -49,6 +50,24 @@
     }
   }
 
+  /* Updates (like Fuwa Focus and Fuwa Note): only on the PC that has the project folder; hidden everywhere else. */
+  let upd = $state<UpdateInfo | null>(null);
+  let updMsg = $state('');
+  const when = (secs: number) => new Date(secs * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  async function checkUpdates(say = true) {
+    upd = await updateInfo();
+    if (say && upd) updMsg = upd.newer ? '' : 'You have the latest version.';
+  }
+  async function runUpdate() {
+    updMsg = 'Opening the updater.';
+    /* The app closes itself for the update, so everything is saved first. */
+    await saver.saveNow();
+    if (!(await updateStart())) updMsg = "The updater couldn't start. Run \"Update desktop app\" in the project folder instead.";
+  }
+  onMount(() => {
+    checkUpdates(false);
+  });
+
   const REMS: (Reminder | null)[] = [null, { n: 1, unit: 'hours' }, { n: 1, unit: 'days', at: '09:00' }, { n: 2, unit: 'days', at: '09:00' }, { n: 1, unit: 'weeks', at: '09:00' }];
   const same = (a: Reminder | null, b: Reminder | null) => JSON.stringify(a) === JSON.stringify(b);
 </script>
@@ -83,6 +102,7 @@
   <div class="group">
     {@render row('Other Fuwa apps', '', 'apps')}
     {@render row('Donate', '', 'donate')}
+    {#if upd}{@render row('Updates', upd.newer ? 'Ready' : `Built ${when(upd.built)}`, 'update')}{/if}
     {@render row('Version', __APP_VERSION__, () => {})}
   </div>
 </div>
@@ -170,6 +190,18 @@
 <Sheet open={open === 'donate'} onclose={close} label="Donate">
   <b class="st">Thank you</b>
   <p class="note">Fuwa Plan is free. A way to chip in is coming.</p>
+</Sheet>
+
+<Sheet open={open === 'update'} onclose={() => { close(); updMsg = ''; }} label="Updates">
+  <b class="st">Updates</b>
+  {#if upd}
+    <p class="note">{upd.newer ? `An update is ready (${when(upd.changed)}).` : `Built ${when(upd.built)}.`} Fuwa Plan closes, rebuilds (a few minutes) and opens again.</p>
+    <div class="btns">
+      <button type="button" class="btn" onclick={() => checkUpdates()}>Check</button>
+      <button type="button" class="btn dark" onclick={runUpdate}>{upd.newer ? 'Update now' : 'Rebuild anyway'}</button>
+    </div>
+  {/if}
+  {#if updMsg}<p class="note" role="status">{updMsg}</p>{/if}
 </Sheet>
 
 <style>

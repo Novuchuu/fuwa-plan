@@ -81,7 +81,7 @@ export interface PlanData {
 /** Everything saved on this device. `device` never syncs. */
 export interface Saved extends PlanData {
   v: 1;
-  device: { lastBackup: number; scheduled: number[]; fired: string[] };
+  device: { lastBackup: number; scheduled: number[]; fired: string[]; news: string };
 }
 
 export const SYNC_SPEC = { lists: ['cats', 'items'] } as const;
@@ -232,7 +232,9 @@ export function cleanSaved(raw: unknown): Saved {
     device: {
       lastBackup: num(dev.lastBackup, 0, 1e15, 0),
       scheduled: Array.isArray(dev.scheduled) ? dev.scheduled.filter((n): n is number => Number.isInteger(n)).slice(0, 1000) : [],
-      fired: Array.isArray(dev.fired) ? dev.fired.filter((s): s is string => typeof s === 'string').slice(-500) : []
+      fired: Array.isArray(dev.fired) ? dev.fired.filter((s): s is string => typeof s === 'string').slice(-500) : [],
+      /* The newest "What's new" this device has seen (whatsNew.ts). */
+      news: typeof dev.news === 'string' && /^[0-9.]{1,16}$/.test(dev.news) ? dev.news : ''
     }
   };
 }
