@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (27 November 2026)
+- A small card under the top bar when this device or a paired one is out of date ("Desk PC has a newer version
+  0.1.2" with Update and Later, or "Pixel 8 has an older version" with OK), the same as Fuwa Focus and Fuwa Note.
+  On the PC it also shows when the project folder has a newer Fuwa Plan ready to install. From fuwa-core's
+  `ui/UpdateBanner.svelte`.
+
 ## 0.1.0 (27 November 2026)
 First build.
 - Coming up: the Due box (next two weeks, overdue in red, by week), what's running, and a card for every day

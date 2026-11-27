@@ -5,8 +5,9 @@
   import Sheet from '@fuwa/core/ui/Sheet.svelte';
   import PairAsk from '@fuwa/core/ui/PairAsk.svelte';
   import SyncToast from '@fuwa/core/ui/SyncToast.svelte';
+  import UpdateBanner from '@fuwa/core/ui/UpdateBanner.svelte';
   import { appDrawn, takePairLink } from '@fuwa/core/native';
-  import { P, S, ui, load, startClock, saver, itemOf, groupOf, catOf } from '$lib/store.svelte';
+  import { P, S, ui, load, save, startClock, saver, itemOf, groupOf, catOf } from '$lib/store.svelte';
   import { indexDays, dayView } from '$lib/days';
   import { nav, removeIds } from '$lib/nav.svelte';
   import { rescheduleSoon, startDesktopReminders } from '$lib/reminders';
@@ -77,6 +78,10 @@
 
 <div class="app">
   <div class="topbar"><TopBar onhome={() => home?.toToday()} /></div>
+  {#if ui.loaded}
+    <!-- "has a newer version" when this device or a paired one is out of date (the same card as Fuwa Focus and Fuwa Note). -->
+    <div class="banner"><UpdateBanner s={S} seen={P.device.seen} onseen={(v) => { P.device.seen = v; save(); }} save={() => saver.saveNow()} /></div>
+  {/if}
   <main class="scroll" bind:this={scroller}>
     {#if !ui.loaded}
       <div class="loading" aria-busy="true"></div>
@@ -137,6 +142,8 @@
   .app { height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
   .topbar { flex-shrink: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 8px; background: var(--bg); }
   .scroll { position: relative; flex: 1; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: 4px 18px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .banner { flex-shrink: 0; padding: 0 18px 8px; }
+  .banner:empty { display: none; }
   .stack { display: flex; flex-direction: column; gap: 10px; }
   .loading { height: 60vh; }
   .err { background: var(--card); border-radius: 18px; padding: 16px; }

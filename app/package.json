@@ -1,6 +1,6 @@
 {
   "name": "fuwa-plan",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A soft planner for shifts, gigs, classes and due dates.",
   "type": "module",
   "scripts": {

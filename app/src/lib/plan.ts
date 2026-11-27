@@ -81,7 +81,7 @@ export interface PlanData {
 /** Everything saved on this device. `device` never syncs. */
 export interface Saved extends PlanData {
   v: 1;
-  device: { lastBackup: number; scheduled: number[]; fired: string[]; news: string };
+  device: { lastBackup: number; scheduled: number[]; fired: string[]; news: string; seen: { later: string; ok: string } };
 }
 
 export const SYNC_SPEC = { lists: ['cats', 'items'] } as const;
@@ -223,6 +223,8 @@ export function cleanData(raw: unknown): PlanData {
   return { cats, items, settings: cleanSettings(o.settings) };
 }
 
+const shortText = (x: unknown): string => (typeof x === 'string' ? x.slice(0, 80) : '');
+
 export function cleanSaved(raw: unknown): Saved {
   const d = cleanData(raw);
   const dev = ((raw as Record<string, unknown>)?.device ?? {}) as Record<string, unknown>;
@@ -234,7 +236,9 @@ export function cleanSaved(raw: unknown): Saved {
       scheduled: Array.isArray(dev.scheduled) ? dev.scheduled.filter((n): n is number => Number.isInteger(n)).slice(0, 1000) : [],
       fired: Array.isArray(dev.fired) ? dev.fired.filter((s): s is string => typeof s === 'string').slice(-500) : [],
       /* The newest "What's new" this device has seen (whatsNew.ts). */
-      news: typeof dev.news === 'string' && /^[0-9.]{1,16}$/.test(dev.news) ? dev.news : ''
+      news: typeof dev.news === 'string' && /^[0-9.]{1,16}$/.test(dev.news) ? dev.news : '',
+      /* The update banner's answers on this device: "Later" for a version, "OK" for an older device (fuwa-core UpdateBanner). */
+      seen: { later: shortText((dev.seen as Record<string, unknown> | undefined)?.later), ok: shortText((dev.seen as Record<string, unknown> | undefined)?.ok) }
     }
   };
 }
