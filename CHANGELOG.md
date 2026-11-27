@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Holding an item on Android now opens its quick actions (needs fuwa-core with the hold fix). Before, the phone's
+  own long-press cancelled the hold, or closed the menu the moment it opened.
+- Categories: "Month" is now **4 weeks**, looking ahead from today (Nov 27 – Dec 24) instead of covering the
+  calendar month. The arrows step 4 weeks at a time.
+
 ## 0.1.1 (27 November 2026)
 - A small card under the top bar when this device or a paired one is out of date ("Desk PC has a newer version
   0.1.2" with Update and Later, or "Pixel 8 has an older version" with OK), the same as Fuwa Focus and Fuwa Note.

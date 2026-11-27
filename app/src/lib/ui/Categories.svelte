@@ -9,7 +9,7 @@
   import Flag from './Flag.svelte';
 
   /*
-   * Categories: how the time splits over two weeks (or a month) as one bar, a quiet line of totals, then each
+   * Categories: how the time splits over two weeks (or the next 4 weeks) as one bar, a quiet line of totals, then each
    * category (hours when it has events). Tap one for its sheet; hold for Edit and Archive.
    */
   let { onedit }: { onedit: (id: string) => void } = $props();
@@ -43,7 +43,7 @@
     </span>
     <span class="mode" role="group" aria-label="Count over">
       <button type="button" class:on={period.mode === '2w'} onclick={() => ((period.mode = '2w'), (period.shift = 0))}>2 weeks</button>
-      <button type="button" class:on={period.mode === 'month'} onclick={() => ((period.mode = 'month'), (period.shift = 0))}>Month</button>
+      <button type="button" class:on={period.mode === '4w'} onclick={() => ((period.mode = '4w'), (period.shift = 0))}>4 weeks</button>
     </span>
   </div>
   <div class="split" aria-label="Time by category">
