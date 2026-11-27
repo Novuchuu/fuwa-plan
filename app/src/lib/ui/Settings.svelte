@@ -13,7 +13,7 @@
   import Icon from './Icon.svelte';
 
   /* Settings: sync, reminders, the day bar, your data, and about. Each row opens a small sheet. */
-  type Open = '' | 'sync' | 'notify' | 'newRem' | 'quiet' | 'bar' | 'week' | 'restore' | 'archived' | 'apps' | 'donate' | 'update';
+  type Open = '' | 'sync' | 'notify' | 'newRem' | 'quiet' | 'bar' | 'week' | 'restore' | 'archived' | 'apps' | 'update';
   let open = $state<Open>('');
   const close = () => (open = '');
 
@@ -101,7 +101,6 @@
   <h2>ABOUT</h2>
   <div class="group">
     {@render row('Other Fuwa apps', '', 'apps')}
-    {@render row('Donate', '', 'donate')}
     {#if upd}{@render row('Updates', upd.newer ? 'Ready' : `Built ${when(upd.built)}`, 'update')}{/if}
     {@render row('Version', __APP_VERSION__, () => {})}
   </div>
@@ -185,11 +184,6 @@
   {#each OTHER_APPS as a (a.name)}
     <div class="arch"><i style:background={a.color}></i><span><b>{a.name}</b><small>{a.what}</small></span></div>
   {/each}
-</Sheet>
-
-<Sheet open={open === 'donate'} onclose={close} label="Donate">
-  <b class="st">Thank you</b>
-  <p class="note">Fuwa Plan is free. A way to chip in is coming.</p>
 </Sheet>
 
 <Sheet open={open === 'update'} onclose={() => { close(); updMsg = ''; }} label="Updates">
