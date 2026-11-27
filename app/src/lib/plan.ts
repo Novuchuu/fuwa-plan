@@ -235,6 +235,42 @@ export function cleanSettings(s: unknown): Settings {
   };
 }
 
+/** Names compared the way people see them: case and extra spaces don't count. */
+export const sameName = (a: string, b: string): boolean => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Categories in use with the same name become one (every new install makes its own Walmart, School, …, so
+ * pairing devices used to leave two or three of each). The one kept is the one with the lowest id, so every
+ * device picks the same one on its own; its items move over, and it takes a usual time from the others if it
+ * had none. Archived categories are left alone (an old "School" archived on purpose stays separate).
+ * Changes `d` in place; true when anything changed.
+ */
+export function joinSameCats(d: PlanData, t = Date.now()): boolean {
+  const live = d.cats.filter((c) => !c.archived).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const into = new Map<string, Category>();
+  for (let i = 0; i < live.length; i++) {
+    if (into.has(live[i].id)) continue;
+    for (let j = i + 1; j < live.length; j++) if (!into.has(live[j].id) && sameName(live[i].name, live[j].name)) into.set(live[j].id, live[i]);
+  }
+  if (!into.size) return false;
+  for (const [id, keep] of into) {
+    const gone = d.cats.find((c) => c.id === id);
+    if (gone?.usual && !keep.usual) {
+      keep.usual = { ...gone.usual };
+      keep.mod = t;
+    }
+  }
+  for (const it of d.items) {
+    const keep = into.get(it.cat);
+    if (keep) {
+      it.cat = keep.id;
+      it.mod = t;
+    }
+  }
+  d.cats = d.cats.filter((c) => !into.has(c.id));
+  return true;
+}
+
 /** Any outside data made safe to use. Unknown things are dropped; ids are kept unique. */
 export function cleanData(raw: unknown): PlanData {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;

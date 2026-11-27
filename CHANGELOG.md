@@ -7,6 +7,9 @@
   calendar month. The arrows step 4 weeks at a time.
 - Start & end items can remind you while they run: Remind me → **While it runs**, pick the weekdays, every week
   or every 2 weeks, and a time ("Every Tue at 9:00 AM"). It goes off on those days until the item ends.
+- Categories with the same name become one (every install made its own Walmart, School…, so pairing devices
+  left two or three of each). Their items move over; nothing is lost. It happens when the app opens and after
+  every sync. A new or renamed category can't take a name already in use ("You already have School").
 - Sync format 2 (the new reminders are part of the synced data): devices sync again once all have this version;
   until then the update card says which one is behind.
 

@@ -8,7 +8,7 @@ import { createSync } from '@fuwa/core/sync.svelte';
 import { merge3 } from '@fuwa/core/merge';
 import { pushBackup, inApp } from '@fuwa/core/native';
 import { today as todayDay, addDays, type Day } from '@fuwa/core/dates';
-import { cleanData, cleanSaved, newId, starterCats, DEFAULT_SETTINGS, SYNC_SPEC, NO_CAT, tones, type Category, type Item, type PlanData, type Saved, type Settings } from './plan';
+import { cleanData, cleanSaved, joinSameCats, sameName, newId, starterCats, DEFAULT_SETTINGS, SYNC_SPEC, NO_CAT, tones, type Category, type Item, type PlanData, type Saved, type Settings } from './plan';
 
 export const P: Saved = $state({ v: 1, cats: [], items: [], settings: { ...DEFAULT_SETTINGS }, device: { lastBackup: 0, scheduled: [], fired: [], news: '', seen: { later: '', ok: '' } } });
 
@@ -32,7 +32,11 @@ export function save(): void {
 export async function load(): Promise<void> {
   try {
     const text = await saver.load();
-    if (text) Object.assign(P, cleanSaved(JSON.parse(text)));
+    if (text) {
+      Object.assign(P, cleanSaved(JSON.parse(text)));
+      /* Same-named categories from before 0.2 (one per paired device) become one. */
+      if (joinSameCats(P)) save();
+    }
     else if (!inApp() && location.search.includes('sample')) {
       const { samplePlan } = await import('./sample');
       Object.assign(P, samplePlan(todayDay()));
@@ -70,6 +74,9 @@ export function startClock(): () => void {
 export const liveCats = (): Category[] => P.cats.filter((c) => !c.archived).sort((a, b) => a.order - b.order);
 export const catOf = (id: string): Category => P.cats.find((c) => c.id === id) ?? NO_CAT;
 export const tonesOf = (id: string) => tones(catOf(id).color);
+
+/** Another category in use already has this name. */
+export const nameTaken = (name: string, exceptId = ''): Category | undefined => P.cats.find((c) => !c.archived && c.id !== exceptId && sameName(c.name, name));
 
 export function addCat(name: string, color: string): Category {
   const c: Category = { id: newId(), name: name.trim().slice(0, 40) || 'New', color, order: Math.max(-1, ...P.cats.map((x) => x.order)) + 1, mod: Date.now() };
@@ -204,6 +211,7 @@ export function readBackup(text: string): PlanData {
 }
 
 export function restore(d: PlanData): void {
+  joinSameCats(d);
   P.cats = d.cats;
   P.items = d.items;
   P.settings = d.settings;
@@ -216,7 +224,12 @@ export const S = createSync<PlanData>({
   appName: 'Fuwa Plan',
   synced,
   clean: (text) => cleanData(JSON.parse(text)),
-  merge: (base, mine, theirs) => merge3(base, mine, theirs, SYNC_SPEC),
+  merge: (base, mine, theirs) => {
+    const out = merge3(base, mine, theirs, SYNC_SPEC);
+    /* Both devices may have a "School" of their own: one is kept (the other device takes this result as is). */
+    joinSameCats(out);
+    return out;
+  },
   apply: (d) => {
     P.cats = d.cats;
     P.items = d.items;

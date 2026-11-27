@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { dayView, indexDays, dueBox, running, catStats, fireAt, outOfQuiet, freeLabel, at, repeatFires, upcomingFires } from './days';
 import { repeatText } from './fmt';
-import { cleanData, DEFAULT_SETTINGS, type Item } from './plan';
+import { cleanData, joinSameCats, DEFAULT_SETTINGS, SYNC_SPEC, type Category, type Item } from './plan';
+import { merge3 } from '@fuwa/core/merge';
 
 const S = DEFAULT_SETTINGS;
 let n = 0;
@@ -125,5 +126,34 @@ describe('reminders while it runs', () => {
     ] });
     expect(d.items[0].every).toEqual([{ days: [2], weeks: 1, at: '09:00' }]);
     expect(d.items[1].every).toBeUndefined();
+  });
+});
+
+describe('same-named categories', () => {
+  const cat = (id: string, name: string, extra: Partial<Category> = {}): Category => ({ id, name, color: '#9BB9CE', order: 0, mod: 1, ...extra });
+  it('become one: the lowest id is kept and items move to it', () => {
+    const d = {
+      cats: [cat('m2', 'School'), cat('a1', 'school ', { usual: undefined }), cat('z9', 'School', { usual: { start: '08:00', end: '15:00' } }), cat('k', 'Walmart')],
+      items: [mk({ kind: 'event', day: '2026-12-01', cat: 'm2' }), mk({ kind: 'due', day: '2026-12-02', cat: 'z9' }), mk({ kind: 'due', day: '2026-12-02', cat: 'k' })],
+      settings: S
+    };
+    expect(joinSameCats(d, 5)).toBe(true);
+    expect(d.cats.map((c) => c.id)).toEqual(['a1', 'k']);
+    expect(d.items.map((x) => x.cat)).toEqual(['a1', 'a1', 'k']);
+    expect(d.items[2].mod).toBe(0);
+    expect(d.cats[0].usual).toEqual({ start: '08:00', end: '15:00' });
+    expect(joinSameCats(d)).toBe(false);
+  });
+  it('leaves archived ones apart', () => {
+    const d = { cats: [cat('a', 'School', { archived: true }), cat('b', 'School')], items: [], settings: S };
+    expect(joinSameCats(d)).toBe(false);
+  });
+  it('two devices that each made the starters end up with one of each after a first sync', () => {
+    const phone = { cats: [cat('p1', 'Walmart'), cat('p2', 'School')], items: [mk({ kind: 'event', day: '2026-12-01', cat: 'p2' })], settings: S };
+    const pc = { cats: [cat('c1', 'Walmart'), cat('c2', 'School')], items: [mk({ kind: 'event', day: '2026-12-03', cat: 'c2' })], settings: S };
+    const out = merge3(null, phone, pc, SYNC_SPEC);
+    joinSameCats(out);
+    expect(out.cats.map((c) => c.name).sort()).toEqual(['School', 'Walmart']);
+    expect(new Set(out.items.map((x) => x.cat))).toEqual(new Set([out.cats.find((c) => c.name === 'School')!.id]));
   });
 });
