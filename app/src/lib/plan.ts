@@ -25,6 +25,16 @@ export interface Reminder {
   at?: string;
 }
 
+/**
+ * A reminder that repeats while a Start & end item runs: "every Tue at 9:00 AM", or every other week. `days` are
+ * weekdays (0 = Sunday … 6 = Saturday). It goes off on those days from the day it starts to the day it ends.
+ */
+export interface Repeat {
+  days: number[];
+  weeks: 1 | 2;
+  at: string;
+}
+
 export interface Item {
   id: string;
   kind: Kind;
@@ -43,6 +53,8 @@ export interface Item {
   /** due: when it was marked done (ms). */
   done?: number;
   rem: Reminder[];
+  /** span: reminders that repeat while it runs. */
+  every?: Repeat[];
   group?: string;
   mod: number;
 }
@@ -155,6 +167,14 @@ function cleanReminder(r: unknown): Reminder | null {
   return out;
 }
 
+function cleanRepeat(r: unknown): Repeat | null {
+  if (!r || typeof r !== 'object') return null;
+  const o = r as Record<string, unknown>;
+  const days = Array.isArray(o.days) ? [...new Set(o.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : [];
+  if (!days.length) return null;
+  return { days, weeks: o.weeks === 2 ? 2 : 1, at: isHm(o.at) ? o.at : '09:00' };
+}
+
 function cleanCat(c: unknown, i: number): Category | null {
   if (!c || typeof c !== 'object') return null;
   const o = c as Record<string, unknown>;
@@ -194,6 +214,8 @@ function cleanItem(x: unknown): Item | null {
     if (isHm(o.start)) out.start = o.start;
     if (isHm(o.end)) out.end = o.end;
     out.endDay = isDay(o.endDay) && o.endDay >= o.day ? o.endDay : o.day;
+    const every = Array.isArray(o.every) ? (o.every.map(cleanRepeat).filter(Boolean) as Repeat[]).slice(0, 5) : [];
+    if (every.length) out.every = every;
   }
   return out;
 }

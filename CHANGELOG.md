@@ -5,6 +5,10 @@
   own long-press cancelled the hold, or closed the menu the moment it opened.
 - Categories: "Month" is now **4 weeks**, looking ahead from today (Nov 27 – Dec 24) instead of covering the
   calendar month. The arrows step 4 weeks at a time.
+- Start & end items can remind you while they run: Remind me → **While it runs**, pick the weekdays, every week
+  or every 2 weeks, and a time ("Every Tue at 9:00 AM"). It goes off on those days until the item ends.
+- Sync format 2 (the new reminders are part of the synced data): devices sync again once all have this version;
+  until then the update card says which one is behind.
 
 ## 0.1.1 (27 November 2026)
 - A small card under the top bar when this device or a paired one is out of date ("Desk PC has a newer version

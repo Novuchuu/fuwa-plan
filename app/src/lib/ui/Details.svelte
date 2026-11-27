@@ -1,9 +1,9 @@
 <script lang="ts">
   import { leftLabel } from '../days';
   import type { Item } from '../plan';
-  import { ui, catOf, tonesOf, groupOf } from '../store.svelte';
+  import { P, ui, catOf, tonesOf, groupOf } from '../store.svelte';
   import { nav, openEditor, markDone, remove } from '../nav.svelte';
-  import { whenText, eventHours, reminderText, dateShort } from '../fmt';
+  import { whenText, eventHours, reminderText, repeatText, dateShort } from '../fmt';
   import { openFocus, canOpenFocus } from '../apps';
   import Flower from './Flower.svelte';
 
@@ -12,6 +12,7 @@
   const t = $derived(tonesOf(item.cat));
   const copies = $derived(groupOf(item).filter((x) => x.id !== item.id));
   const corner = $derived(item.kind === 'event' ? eventHours(item) : item.kind === 'due' && !item.done ? leftLabel(item, ui.today, ui.now) : '');
+  const rems = $derived([...(item.every ?? []).map((r) => repeatText(r, P.settings.weekStart)), ...item.rem.map(reminderText)]);
 </script>
 
 <div class="head">
@@ -38,7 +39,7 @@
   {#if copies.length}
     <div class="r"><dt>Also on</dt><dd class="days">{#each copies as c (c.id)}<span style:background={t.tint} style:color={t.ink}>{dateShort(c.day, ui.today)}</span>{/each}</dd></div>
   {/if}
-  <div class="r"><dt>{item.rem.length > 1 ? 'Reminders' : 'Reminder'}</dt><dd>{item.rem.length ? item.rem.map(reminderText).join(', ') : 'None'}</dd></div>
+  <div class="r"><dt>{rems.length > 1 ? 'Reminders' : 'Reminder'}</dt><dd>{rems.length ? rems.join(', ') : 'None'}</dd></div>
   {#if item.note}<div class="r"><dt>Note</dt><dd class="note">{item.note}</dd></div>{/if}
   <div class="r"><dt>Category</dt><dd class="cat"><i style:background={t.color}></i>{catOf(item.cat).name}</dd></div>
 </dl>
