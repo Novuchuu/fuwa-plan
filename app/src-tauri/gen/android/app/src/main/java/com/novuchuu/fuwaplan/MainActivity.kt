@@ -46,7 +46,7 @@ class MainActivity : TauriActivity() {
   }
 
   // Let the page save files (FileBridge.kt), pair from a scanned code (PairLinks.kt), install an update from the
-  // PC (UpdateInstaller.kt) and say when its first picture is ready (Launch.kt). The web view only loads the
+  // PC (UpdateInstaller.kt), open the other Fuwa apps (AppLinks.kt) and say when its first picture is ready (Launch.kt). The web view only loads the
   // app's own pages.
   @SuppressLint("JavascriptInterface")
   override fun onWebViewCreate(webView: WebView) {
@@ -55,5 +55,6 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(PairLinks.Bridge(this), "FuwaPair")
     webView.addJavascriptInterface(UpdateInstaller.Bridge(this), "FuwaUpdate")
     webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
+    webView.addJavascriptInterface(AppLinks(this), "FuwaApps")
   }
 }

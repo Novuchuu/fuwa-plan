@@ -119,7 +119,7 @@
   .ring { width: 13px; height: 13px; border-radius: 50%; border: 2px solid; display: block; }
   .sq { width: 11px; height: 11px; border-radius: 3px; display: block; }
   .pill { width: 14px; height: 7px; border-radius: 4px; display: block; }
-  .day { width: 64px; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--soft); }
+  .day { width: 82px; flex-shrink: 0; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--soft); }
   .what { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .none { font-size: 14px; color: var(--soft); }
   .more { height: 1px; }

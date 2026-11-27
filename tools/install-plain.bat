@@ -3,7 +3,7 @@ rem Plain console version of the installer build, kept for troubleshooting (the 
 rem Builds the Fuwa Plan installer and runs it, so the app is installed like any other Windows program:
 rem Start menu entry, Desktop shortcut, and an uninstaller under Settings > Apps > Installed apps.
 rem Run it again after the code in the app folder changes to install the new version over the old one.
-rem Your habits and petals are kept: they live in your user profile, not in the program folder.
+rem Your plan is kept: it lives in your user profile, not in the program folder.
 setlocal
 set "HERE=%~dp0..\"
 set "APP=%HERE%app"
@@ -18,6 +18,9 @@ where npm >nul 2>nul
 if errorlevel 1 goto nonode
 where cargo >nul 2>nul
 if errorlevel 1 goto norust
+rem The shared Fuwa code lives next to this folder (Documents\fuwa-core). Fetch it once if it isn't there.
+if not exist "%HERE%..\fuwa-core\src" (where gh >nul 2>nul && gh repo clone Novuchuu/fuwa-core "%HERE%..\fuwa-core")
+if not exist "%HERE%..\fuwa-core\src" goto nocore
 taskkill /im fuwa-plan.exe /f >nul 2>nul
 cd /d "%APP%"
 if exist "node_modules\.bin\tauri.cmd" goto havemods
@@ -35,6 +38,11 @@ echo.
 echo   Done. Opening the installer. A copy is saved next to this file as "Fuwa Plan Setup.exe".
 start "" "%SETUP%"
 exit /b 0
+
+:nocore
+echo   fuwa-core is missing. Put the fuwa-core folder next to this one (Documents\fuwa-core) and run this file again.
+pause
+exit /b 1
 
 :nonode
 echo   Node.js was not found. Install it from https://nodejs.org and run this file again.

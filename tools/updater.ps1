@@ -197,6 +197,14 @@ try {
     $missing = $null
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { $missing = 'Node.js was not found. Install it from nodejs.org, then try again.' }
     elseif (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { $missing = 'Rust was not found. Install it from rustup.rs, then try again.' }
+    else {
+        # The shared Fuwa code lives next to this folder (Documents\fuwa-core). Fetch it once if it isn't there.
+        $core = Join-Path (Split-Path -Parent $root) 'fuwa-core'
+        if (-not (Test-Path -LiteralPath (Join-Path $core 'src'))) {
+            if (Get-Command gh -ErrorAction SilentlyContinue) { & gh repo clone Novuchuu/fuwa-core $core 2>$null | Out-Null }
+            if (-not (Test-Path -LiteralPath (Join-Path $core 'src'))) { $missing = 'fuwa-core is missing. Put the fuwa-core folder next to this one (Documents\fuwa-core), then try again.' }
+        }
+    }
 
     if ($missing) { Fail $missing }
     else {

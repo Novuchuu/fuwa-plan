@@ -55,7 +55,9 @@
     if (d === origin || isPast(d)) return;
     dragging = !isOn(d);
     set(d, dragging);
-    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    /* Touch keeps the pointer on the first day; let go so the drag reaches the others. */
+    const el = e.currentTarget as HTMLElement;
+    if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
     e.preventDefault();
   }
   function move(e: PointerEvent) {

@@ -122,7 +122,7 @@
 <style>
   .app { height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
   .topbar { flex-shrink: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 8px; background: var(--bg); }
-  .scroll { position: relative; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .scroll { position: relative; flex: 1; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: 4px 18px calc(24px + env(safe-area-inset-bottom, 0px)); }
   .stack { display: flex; flex-direction: column; gap: 10px; }
   .loading { height: 60vh; }
   .err { background: var(--card); border-radius: 18px; padding: 16px; }
