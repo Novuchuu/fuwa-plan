@@ -25,7 +25,7 @@ Where things are, for whoever picks this up next (person or Claude).
 - `app/src/lib/nav.svelte.ts`: which screen/sheet is open, quick actions, Undo.
 - `app/src/lib/reminders.ts`: phone reminders are handed to Android ahead of time; the desktop posts them while open.
 - `app/src/lib/ui/`: one file per piece of screen.
-- `app/src-tauri/src/lib.rs`: thin commands over the fuwa-core crate. Sync uses ports 47341/47342 and the
+- `app/src-tauri/src/lib.rs`: thin commands over the fuwa-core crate. Sync uses ports 47331/47332 and the
   `fuwaplan://pair` link, so it never mixes with Fuwa Focus.
 - Android: `app/src-tauri/gen/android` (package `com.novuchuu.fuwaplan`), from Fuwa Focus's, without its widgets.
   `AppLinks.kt` opens the other Fuwa apps.
