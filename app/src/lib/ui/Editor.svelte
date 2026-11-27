@@ -2,8 +2,8 @@
   import { untrack } from 'svelte';
   import Sheet from '@fuwa/core/ui/Sheet.svelte';
   import { backStep } from '@fuwa/core/back.svelte';
-  import { addDays, clock, dateNum, monthShort, weekdayShort, type Day } from '@fuwa/core/dates';
-  import type { Item, Kind, Reminder } from '../plan';
+  import { addDays, clock, dateNum, dateOf, monthShort, weekdayShort, type Day } from '@fuwa/core/dates';
+  import type { Item, Kind, Reminder, Repeat } from '../plan';
   import { P, liveCats, catOf, tonesOf, itemOf, groupOf, addItem, updateItem, setCopyDays } from '../store.svelte';
   import { nav, remove, type EditorOpen } from '../nav.svelte';
   import { dateLong, timeRange } from '../fmt';
@@ -38,6 +38,7 @@
   let endDay = $state<Day>(editing?.endDay ?? editing?.day ?? untrack(() => open.day));
   let dueAt = $state(editing?.at ?? '23:59');
   let rem = $state<Reminder[]>(editing ? structuredClone($state.snapshot(editing.rem)) : P.settings.newRem ? [{ ...P.settings.newRem }] : []);
+  let every = $state<Repeat[]>(editing?.every ? structuredClone($state.snapshot(editing.every)) : []);
 
   /* Event times: the category's usual time until changed by hand. */
   let timesTouched = $state(!!editing && editing.kind === 'event');
@@ -118,6 +119,7 @@
       if (start) d.start = start;
       if (end) d.end = end;
       d.endDay = endDay < day ? day : endDay;
+      if (every.length) d.every = $state.snapshot(every) as Repeat[];
     }
     if (editing?.group) d.group = editing.group;
     if (editing?.done && kind === 'due') d.done = editing.done;
@@ -134,7 +136,7 @@
     if (d.title !== editing.title) return `Name "${editing.title}" → "${d.title}".`;
     if (d.cat !== editing.cat) return `Category ${catOf(editing.cat).name} → ${catOf(d.cat).name}.`;
     if (d.note !== editing.note) return 'The note changed.';
-    if (JSON.stringify(d.rem) !== JSON.stringify(editing.rem)) return 'The reminders changed.';
+    if (JSON.stringify(d.rem) !== JSON.stringify(editing.rem) || JSON.stringify(d.every ?? []) !== JSON.stringify(editing.every ?? [])) return 'The reminders changed.';
     return '';
   }
   const sharedChanged = () => {
@@ -246,7 +248,7 @@
     {/if}
   {/if}
 
-  {#key kind}<Reminders bind:list={rem} unit={kind === 'event' ? 'hours' : 'days'} />{/key}
+  {#key kind}<Reminders bind:list={rem} bind:every unit={kind === 'event' ? 'hours' : 'days'} span={kind === 'span'} firstDay={dateOf(day).getDay()} weekStart={P.settings.weekStart} />{/key}
 
   <div class="label">NOTE</div>
   <textarea class="note" placeholder="Add a note…" maxlength="4000" bind:value={note} aria-label="Note"></textarea>

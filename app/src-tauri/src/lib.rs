@@ -10,8 +10,8 @@ mod update;
 
 /// The shape of the synced data (src/lib/plan.ts). Bump it whenever that changes: devices only sync with the
 /// same format, because an older app would drop what it doesn't know about and the result is saved on both.
-/// 1: 0.1.0.
-pub const SYNC_FORMAT: u64 = 1;
+/// 1: 0.1.0. 2: Start & end items can repeat a reminder while they run (`every`).
+pub const SYNC_FORMAT: u64 = 2;
 
 /// The app's saved data, read once at start. None on a first start.
 #[tauri::command(async)]

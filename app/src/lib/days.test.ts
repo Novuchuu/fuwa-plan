@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { dayView, indexDays, dueBox, running, catStats, fireAt, outOfQuiet, freeLabel, at } from './days';
-import { cleanData, DEFAULT_SETTINGS, type Item } from './plan';
+import { dayView, indexDays, dueBox, running, catStats, fireAt, outOfQuiet, freeLabel, at, repeatFires, upcomingFires } from './days';
+import { repeatText } from './fmt';
+import { cleanData, joinSameCats, DEFAULT_SETTINGS, SYNC_SPEC, type Category, type Item } from './plan';
+import { merge3 } from '@fuwa/core/merge';
 
 const S = DEFAULT_SETTINGS;
 let n = 0;
@@ -89,5 +91,69 @@ describe('outside data', () => {
     expect(d.items[0].at).toBe('23:59');
     expect(d.items[1].endDay).toBe('2026-11-27');
     expect(d.settings.barFrom).toBe(12);
+  });
+});
+
+describe('reminders while it runs', () => {
+  const drive = mk({ kind: 'span', day: '2026-12-01', endDay: '2026-12-22', every: [{ days: [2], weeks: 1, at: '09:00' }] });
+  const from = at('2026-11-27', '00:00');
+  const far = at('2027-02-01', '00:00');
+  const days = (ts: number[]) => ts.map((t) => new Date(t).getDate());
+
+  it('goes off on each Tuesday from the start to the end', () => {
+    expect(days(repeatFires(drive, drive.every![0], from, far))).toEqual([1, 8, 15, 22]);
+  });
+  it('every other week counts from the week it starts', () => {
+    expect(days(repeatFires(drive, { days: [2, 4], weeks: 2, at: '09:00' }, from, far))).toEqual([1, 3, 15, 17]);
+  });
+  it('skips what has passed and stops at the window', () => {
+    expect(days(repeatFires(drive, drive.every![0], at('2026-12-08', '10:00'), at('2026-12-16', '00:00')))).toEqual([15]);
+  });
+  it('is scheduled with the other reminders', () => {
+    const f = upcomingFires([drive], { ...S, quietFrom: '' }, from, 60);
+    expect(f.map((x) => new Date(x.at).getDate())).toEqual([1, 8, 15, 22]);
+    expect(new Set(f.map((x) => x.key)).size).toBe(4);
+    expect(f[0].body).toMatch(/^Runs until /);
+  });
+  it('reads well', () => {
+    expect(repeatText({ days: [2], weeks: 1, at: '09:00' })).toBe('Every Tue at 9:00 AM');
+    expect(repeatText({ days: [0, 1, 4], weeks: 2, at: '18:30' }, 1)).toBe('Every other Mon, Thu, Sun at 6:30 PM');
+  });
+  it('is checked when read from outside, and only kept on Start & end', () => {
+    const d = cleanData({ items: [
+      { id: 'a', kind: 'span', day: '2026-12-01', endDay: '2026-12-22', every: [{ days: [2, 2, 9, 'x'], weeks: 5, at: 'soon' }, { days: [] }] },
+      { id: 'b', kind: 'event', day: '2026-12-01', every: [{ days: [2], weeks: 1, at: '09:00' }] }
+    ] });
+    expect(d.items[0].every).toEqual([{ days: [2], weeks: 1, at: '09:00' }]);
+    expect(d.items[1].every).toBeUndefined();
+  });
+});
+
+describe('same-named categories', () => {
+  const cat = (id: string, name: string, extra: Partial<Category> = {}): Category => ({ id, name, color: '#9BB9CE', order: 0, mod: 1, ...extra });
+  it('become one: the lowest id is kept and items move to it', () => {
+    const d = {
+      cats: [cat('m2', 'School'), cat('a1', 'school ', { usual: undefined }), cat('z9', 'School', { usual: { start: '08:00', end: '15:00' } }), cat('k', 'Walmart')],
+      items: [mk({ kind: 'event', day: '2026-12-01', cat: 'm2' }), mk({ kind: 'due', day: '2026-12-02', cat: 'z9' }), mk({ kind: 'due', day: '2026-12-02', cat: 'k' })],
+      settings: S
+    };
+    expect(joinSameCats(d, 5)).toBe(true);
+    expect(d.cats.map((c) => c.id)).toEqual(['a1', 'k']);
+    expect(d.items.map((x) => x.cat)).toEqual(['a1', 'a1', 'k']);
+    expect(d.items[2].mod).toBe(0);
+    expect(d.cats[0].usual).toEqual({ start: '08:00', end: '15:00' });
+    expect(joinSameCats(d)).toBe(false);
+  });
+  it('leaves archived ones apart', () => {
+    const d = { cats: [cat('a', 'School', { archived: true }), cat('b', 'School')], items: [], settings: S };
+    expect(joinSameCats(d)).toBe(false);
+  });
+  it('two devices that each made the starters end up with one of each after a first sync', () => {
+    const phone = { cats: [cat('p1', 'Walmart'), cat('p2', 'School')], items: [mk({ kind: 'event', day: '2026-12-01', cat: 'p2' })], settings: S };
+    const pc = { cats: [cat('c1', 'Walmart'), cat('c2', 'School')], items: [mk({ kind: 'event', day: '2026-12-03', cat: 'c2' })], settings: S };
+    const out = merge3(null, phone, pc, SYNC_SPEC);
+    joinSameCats(out);
+    expect(out.cats.map((c) => c.name).sort()).toEqual(['School', 'Walmart']);
+    expect(new Set(out.items.map((x) => x.cat))).toEqual(new Set([out.cats.find((c) => c.name === 'School')!.id]));
   });
 });

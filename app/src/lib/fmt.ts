@@ -1,6 +1,6 @@
 /* Words and labels the screens share. */
 import { clock, dateOf, daysBetween, minutesOf, monthShort, dateNum, type Day } from '@fuwa/core/dates';
-import type { Item, Reminder } from './plan';
+import type { Item, Reminder, Repeat } from './plan';
 import { eventMinutes } from './days';
 
 const WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -44,6 +44,16 @@ export function reminderText(r: Reminder): string {
   const unit = r.n === 1 ? SING[r.unit] : r.unit;
   const at = r.unit === 'minutes' || r.unit === 'hours' ? '' : ` at ${clock(r.at ?? '09:00')}`;
   return `${r.n} ${unit} before${at}`;
+}
+
+const WDS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** "Every Tue at 9:00 AM", "Every other Mon, Thu at 6:00 PM", "Every day at 8:00 AM". Days in week order. */
+export function repeatText(r: Repeat, weekStart: 0 | 1 = 0): string {
+  const order = (d: number) => (d - weekStart + 7) % 7;
+  if (r.days.length === 7) return `Every day${r.weeks === 2 ? ', every other week,' : ''} at ${clock(r.at)}`;
+  const days = [...r.days].sort((a, b) => order(a) - order(b)).map((d) => WDS[d]).join(', ');
+  return `Every ${r.weeks === 2 ? 'other ' : ''}${days} at ${clock(r.at)}`;
 }
 
 /** What the details sheet says for when. */

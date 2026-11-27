@@ -25,6 +25,16 @@ export interface Reminder {
   at?: string;
 }
 
+/**
+ * A reminder that repeats while a Start & end item runs: "every Tue at 9:00 AM", or every other week. `days` are
+ * weekdays (0 = Sunday … 6 = Saturday). It goes off on those days from the day it starts to the day it ends.
+ */
+export interface Repeat {
+  days: number[];
+  weeks: 1 | 2;
+  at: string;
+}
+
 export interface Item {
   id: string;
   kind: Kind;
@@ -43,6 +53,8 @@ export interface Item {
   /** due: when it was marked done (ms). */
   done?: number;
   rem: Reminder[];
+  /** span: reminders that repeat while it runs. */
+  every?: Repeat[];
   group?: string;
   mod: number;
 }
@@ -155,6 +167,14 @@ function cleanReminder(r: unknown): Reminder | null {
   return out;
 }
 
+function cleanRepeat(r: unknown): Repeat | null {
+  if (!r || typeof r !== 'object') return null;
+  const o = r as Record<string, unknown>;
+  const days = Array.isArray(o.days) ? [...new Set(o.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : [];
+  if (!days.length) return null;
+  return { days, weeks: o.weeks === 2 ? 2 : 1, at: isHm(o.at) ? o.at : '09:00' };
+}
+
 function cleanCat(c: unknown, i: number): Category | null {
   if (!c || typeof c !== 'object') return null;
   const o = c as Record<string, unknown>;
@@ -194,6 +214,8 @@ function cleanItem(x: unknown): Item | null {
     if (isHm(o.start)) out.start = o.start;
     if (isHm(o.end)) out.end = o.end;
     out.endDay = isDay(o.endDay) && o.endDay >= o.day ? o.endDay : o.day;
+    const every = Array.isArray(o.every) ? (o.every.map(cleanRepeat).filter(Boolean) as Repeat[]).slice(0, 5) : [];
+    if (every.length) out.every = every;
   }
   return out;
 }
@@ -211,6 +233,42 @@ export function cleanSettings(s: unknown): Settings {
     quietFrom: isHm(o.quietFrom) || o.quietFrom === '' ? (o.quietFrom as string) : DEFAULT_SETTINGS.quietFrom,
     quietTo: isHm(o.quietTo) || o.quietTo === '' ? (o.quietTo as string) : DEFAULT_SETTINGS.quietTo
   };
+}
+
+/** Names compared the way people see them: case and extra spaces don't count. */
+export const sameName = (a: string, b: string): boolean => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Categories in use with the same name become one (every new install makes its own Walmart, School, …, so
+ * pairing devices used to leave two or three of each). The one kept is the one with the lowest id, so every
+ * device picks the same one on its own; its items move over, and it takes a usual time from the others if it
+ * had none. Archived categories are left alone (an old "School" archived on purpose stays separate).
+ * Changes `d` in place; true when anything changed.
+ */
+export function joinSameCats(d: PlanData, t = Date.now()): boolean {
+  const live = d.cats.filter((c) => !c.archived).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const into = new Map<string, Category>();
+  for (let i = 0; i < live.length; i++) {
+    if (into.has(live[i].id)) continue;
+    for (let j = i + 1; j < live.length; j++) if (!into.has(live[j].id) && sameName(live[i].name, live[j].name)) into.set(live[j].id, live[i]);
+  }
+  if (!into.size) return false;
+  for (const [id, keep] of into) {
+    const gone = d.cats.find((c) => c.id === id);
+    if (gone?.usual && !keep.usual) {
+      keep.usual = { ...gone.usual };
+      keep.mod = t;
+    }
+  }
+  for (const it of d.items) {
+    const keep = into.get(it.cat);
+    if (keep) {
+      it.cat = keep.id;
+      it.mod = t;
+    }
+  }
+  d.cats = d.cats.filter((c) => !into.has(c.id));
+  return true;
 }
 
 /** Any outside data made safe to use. Unknown things are dropped; ids are kept unique. */

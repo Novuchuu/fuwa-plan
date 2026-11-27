@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { PALETTE } from '../plan';
-  import { addCat, catOf, updateCat } from '../store.svelte';
+  import { addCat, catOf, nameTaken, updateCat } from '../store.svelte';
   import TimeChip from './TimeChip.svelte';
 
   /*
@@ -16,8 +16,11 @@
   let start = $state(c?.usual?.start ?? '09:00');
   let end = $state(c?.usual?.end ?? '17:00');
 
+  /* Two categories with one name would be joined into one at the next sync, so it isn't allowed. */
+  const taken = $derived(name.trim() ? nameTaken(name, id) : undefined);
+
   function done() {
-    if (!name.trim()) return;
+    if (!name.trim() || taken) return;
     if (id) updateCat(id, { name: name.trim(), color, usual: usual ? { start, end } : undefined });
     else {
       const made = addCat(name, color);
@@ -30,7 +33,8 @@
 
 <div class="ed">
   <b class="t">{id ? 'Edit category' : 'New category'}</b>
-  <input class="field" placeholder="Name" maxlength="40" bind:value={name} aria-label="Category name" />
+  <input class="field" placeholder="Name" maxlength="40" bind:value={name} aria-label="Category name" aria-describedby="catTaken" />
+  {#if taken}<p class="taken" id="catTaken">You already have {taken.name}.</p>{/if}
   <div class="label">COLOUR</div>
   <div class="pal" role="radiogroup" aria-label="Colour">
     {#each PALETTE as p (p[0])}
@@ -47,7 +51,7 @@
   {/if}
   <div class="btns">
     <button type="button" class="btn" onclick={onclose}>Cancel</button>
-    <button type="button" class="btn dark" disabled={!name.trim()} onclick={done}>{id ? 'Save' : 'Make it'}</button>
+    <button type="button" class="btn dark" disabled={!name.trim() || !!taken} onclick={done}>{id ? 'Save' : 'Make it'}</button>
   </div>
 </div>
 
@@ -66,4 +70,5 @@
   .btn { flex: 1; height: 48px; border: 0; border-radius: 14px; background: var(--bg); font-size: 15px; font-weight: 700; }
   .btn.dark { background: var(--accent); color: var(--accent-ink); }
   .btn:disabled { opacity: 0.5; }
+  .taken { margin: -4px 4px 0; font-size: 13px; color: var(--danger); }
 </style>

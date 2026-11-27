@@ -3,7 +3,7 @@
  * it's easy to test (days.test.ts).
  */
 import { addDays, dateOf, daysBetween, minutesOf, weekStartOf, dayOf, monthShort, dateNum, type Day } from '@fuwa/core/dates';
-import type { Item, PlanData, Settings, Reminder, Category } from './plan';
+import type { Item, PlanData, Settings, Reminder, Repeat, Category } from './plan';
 
 /* ---------- moments ---------- */
 
@@ -375,8 +375,31 @@ export function upcomingFires(items: Item[], s: Settings, now: number, days = 45
       if (t <= now || t > until) continue;
       out.push({ key: `${it.id}:${r.n}${r.unit}${r.at ?? ''}:${it.day}${it.at ?? it.start ?? ''}`, at: t, title: it.title, body: reminderBody(it) });
     }
+    for (const r of it.every ?? []) {
+      for (const f of repeatFires(it, r, now, until)) {
+        const t = outOfQuiet(f, s);
+        out.push({ key: `${it.id}:every${r.days.join('')}w${r.weeks}${r.at}:${dayOf(f)}`, at: t, title: it.title, body: runsBody(it) });
+      }
+    }
   }
   return out.sort((a, b) => a.at - b.at);
+}
+
+/** The moments a repeating reminder goes off between `from` and `until` (ms), while the item runs. */
+export function repeatFires(it: Item, r: Repeat, from: number, until: number): number[] {
+  if (it.kind !== 'span') return [];
+  const out: number[] = [];
+  const first = it.day > dayOf(from) ? it.day : dayOf(from);
+  const last = it.endDay ?? it.day;
+  const week0 = weekStartOf(it.day, 0);
+  for (let d = first; d <= last; d = addDays(d, 1)) {
+    if (!r.days.includes(dateOf(d).getDay())) continue;
+    if (r.weeks === 2 && Math.round(daysBetween(week0, weekStartOf(d, 0)) / 7) % 2) continue;
+    const t = at(d, r.at);
+    if (t > until) break;
+    if (t > from) out.push(t);
+  }
+  return out;
 }
 
 function reminderBody(it: Item): string {
@@ -386,4 +409,9 @@ function reminderBody(it: Item): string {
   if (it.kind === 'due') return `Due ${day} · ${time}`;
   if (it.kind === 'event') return `${day} · ${time}`;
   return `Starts ${day}${it.start ? ' · ' + time : ''}`;
+}
+
+function runsBody(it: Item): string {
+  const end = dateOf(it.endDay ?? it.day).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  return `Runs until ${end}`;
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+- Holding an item on Android now opens its quick actions (needs fuwa-core with the hold fix). Before, the phone's
+  own long-press cancelled the hold, or closed the menu the moment it opened.
+- Categories: "Month" is now **4 weeks**, looking ahead from today (Nov 27 – Dec 24) instead of covering the
+  calendar month. The arrows step 4 weeks at a time.
+- Start & end items can remind you while they run: Remind me → **While it runs**, pick the weekdays, every week
+  or every 2 weeks, and a time ("Every Tue at 9:00 AM"). It goes off on those days until the item ends.
+- Categories with the same name become one (every install made its own Walmart, School…, so pairing devices
+  left two or three of each). Their items move over; nothing is lost. It happens when the app opens and after
+  every sync. A new or renamed category can't take a name already in use ("You already have School").
+- Sync format 2 (the new reminders are part of the synced data): devices sync again once all have this version;
+  until then the update card says which one is behind.
+
 ## 0.1.1 (27 November 2026)
 - A small card under the top bar when this device or a paired one is out of date ("Desk PC has a newer version
   0.1.2" with Update and Later, or "Pixel 8 has an older version" with OK), the same as Fuwa Focus and Fuwa Note.
