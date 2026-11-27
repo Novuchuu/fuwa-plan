@@ -43,6 +43,8 @@ class MainActivity : TauriActivity() {
   override fun onPause() {
     super.onPause()
     try { wifiLock?.release() } catch (_: Exception) {}
+    // The page has just written today's summary (widgets.ts): redraw the home-screen widgets.
+    try { PlanWidgets.refreshAll(this) } catch (_: Exception) {}
   }
 
   // Let the page save files (FileBridge.kt), pair from a scanned code (PairLinks.kt), install an update from the

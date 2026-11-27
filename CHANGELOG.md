@@ -9,4 +9,5 @@ First build.
 - New and Edit: events, things due, and start & end; copy to more days; reminders; notes.
 - Tap to open, hold for quick actions. Ticking off something due asks first.
 - Settings: sync, reminders, quiet hours, the day bar, backups.
+- Home-screen widgets: Today, and Due next in three sizes.
 - Wi-Fi sync and backups from fuwa-core.

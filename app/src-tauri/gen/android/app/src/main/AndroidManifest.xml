@@ -46,6 +46,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Home-screen widgets (Widgets.kt). Not exported; a tap only opens the app. -->
+        <receiver android:name=".TodayWidget" android:exported="false" android:label="@string/w_today_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_today_info" />
+        </receiver>
+        <receiver android:name=".DueWidget" android:exported="false" android:label="@string/w_due_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_due_info" />
+        </receiver>
+
         <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.fileprovider"

@@ -8,7 +8,7 @@ Where things are, for whoever picks this up next (person or Claude).
 | --- | --- |
 | Screens | All of the approved design is built (the "Fuwa Plan" Claude Design canvas, final row): Coming up, Month, Categories, New/Edit, copies, reminders, details, tick-off, past days, settings, sync. |
 | Shared code | Built on **fuwa-core** (`Documents\fuwa-core`, repo Novuchuu/fuwa-core). Fuwa Plan is its first app. |
-| Phone widgets | Not yet (Today, and Due next in three sizes are designed). Next up. |
+| Phone widgets | Today (4×2) and Due next (2×2 and up: small shows one, medium three, large as many as fit). Drawn as one picture each in `Widgets.kt` from `widget.json` (`src/lib/widgets.ts`). Type-checked here against stand-ins for Android's classes, not yet built into an APK. |
 | First launch screen | Later. A new install starts with seven example categories (rename or archive them). |
 | "Focus on this in Fuwa Focus" | Opens Fuwa Focus and copies the task's name. Fuwa Focus taking the name by itself comes later. |
 | App icon | A first go (the day bar with the flower), `app/app-icon.png`. Regenerate with `npx tauri icon app-icon.png`. |

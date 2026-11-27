@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">"Fuwa Plan"</string>
     <string name="main_activity_title">"Fuwa Plan"</string>
+    <string name="w_today_label">Today</string>
+    <string name="w_today_about">Today\'s day bar, free time and what\'s next</string>
+    <string name="w_due_label">Due next</string>
+    <string name="w_due_about">What\'s due soonest. Make it bigger to see more.</string>
 </resources>

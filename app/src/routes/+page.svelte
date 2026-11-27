@@ -10,6 +10,7 @@
   import { indexDays, dayView } from '$lib/days';
   import { nav, removeIds } from '$lib/nav.svelte';
   import { rescheduleSoon, startDesktopReminders } from '$lib/reminders';
+  import { pushWidgets } from '$lib/widgets';
   import TopBar from '$lib/ui/TopBar.svelte';
   import Home from '$lib/ui/Home.svelte';
   import Month from '$lib/ui/Month.svelte';
@@ -36,8 +37,9 @@
     (async () => {
       await load();
       requestAnimationFrame(() => appDrawn());
-      stops.push(startClock(), startDesktopReminders(), saver.onChange(rescheduleSoon));
+      stops.push(startClock(), startDesktopReminders(), saver.onChange(rescheduleSoon), saver.onChange(pushWidgets));
       rescheduleSoon();
+      pushWidgets();
       stops.push(await S.startSyncHost());
       stops.push(S.startAutoSync());
     })();
@@ -47,7 +49,12 @@
     };
     checkLink();
     const t = setInterval(() => document.visibilityState === 'visible' && checkLink(), 1500);
-    const away = () => document.visibilityState === 'hidden' && saver.saveNow();
+    /* Going to the background: save, and give the widgets today's picture (the day may have changed). */
+    const away = () => {
+      if (document.visibilityState !== 'hidden') return;
+      pushWidgets();
+      saver.saveNow();
+    };
     document.addEventListener('visibilitychange', away);
     return () => {
       clearInterval(t);
