@@ -141,6 +141,6 @@
   .cell { height: 46px; display: grid; place-items: center; }
   .cell button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: transparent; font-size: 15px; font-weight: 500; color: var(--ink); padding: 0; }
   .cell button.on { color: #fbf8f4; font-weight: 800; }
-  .cell button.today { background: var(--ink); color: #fbf8f4; font-weight: 800; }
-  .cell button.past { color: #c4bdc9; cursor: default; }
+  .cell button.today { background: var(--accent); color: var(--accent-ink); font-weight: 800; }
+  .cell button.past { color: var(--fainter); cursor: default; }
 </style>

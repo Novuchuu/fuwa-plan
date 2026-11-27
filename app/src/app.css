@@ -1,29 +1,23 @@
-/* Fuwa Plan's one soft look (the "Fuwa Plan" canvas, final row). */
-@import '@fontsource/m-plus-rounded-1c/400.css';
-@import '@fontsource/m-plus-rounded-1c/500.css';
-@import '@fontsource/m-plus-rounded-1c/700.css';
-@import '@fontsource/m-plus-rounded-1c/800.css';
+/* Fuwa Plan uses the shared Fuwa look from fuwa-core (White Bouquet), plus a few names of its own. */
+@import '@fontsource/shippori-mincho/latin-400.css';
+@import '@fontsource/shippori-mincho/latin-500.css';
+@import '@fontsource/zen-maru-gothic/latin-400.css';
+@import '@fontsource/zen-maru-gothic/latin-500.css';
+@import '@fontsource/zen-maru-gothic/latin-700.css';
+@import '@fuwa/core/look/tokens.css';
 
+/* Plan's own names, worked out from the shared tokens so they follow the theme. */
 :root {
-  --bg: #f4f0eb;
-  --card: #fbf8f4;
-  --ink: #3b3744;
-  --soft: #6e6878;
-  --faint: #8a8393;
-  --fainter: #a39cab;
-  --rule: #ede8ef;
-  --rule-strong: #d9d2dd;
-  --track: #ede8ef;
-  --dash: #cfc8d4;
-  --accent: #e3b7c2;
-  --accent-soft: #f4e6ea;
-  --rose: #9e5468;
-  --sage: #4f6e5d;
-  --red: #e0363c;
-  --danger: #c4374a;
-  --shadow: 0 6px 24px rgba(91, 72, 96, 0.1);
-  color-scheme: light;
-  font-family: 'M PLUS Rounded 1c', system-ui, sans-serif;
+  --faint: color-mix(in srgb, var(--ink-soft) 80%, var(--card-solid));
+  --fainter: color-mix(in srgb, var(--ink-soft) 50%, var(--card-solid));
+  --track: color-mix(in srgb, var(--rule) 60%, var(--card-solid));
+  --dash: var(--rule-strong);
+  --rose: var(--mark);
+  --sage: var(--accent);
+  --red: var(--danger);
+  --flower: color-mix(in srgb, var(--mark) 45%, var(--card-solid));
+  --shadow: 0 6px 24px rgba(44, 43, 54, 0.08);
+  font-family: var(--body);
   color: var(--ink);
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
@@ -36,7 +30,9 @@
 html,
 body {
   margin: 0;
+  min-height: 100%;
   background: var(--bg);
+  background-attachment: fixed;
   overscroll-behavior-y: none;
 }
 button,
@@ -53,7 +49,7 @@ button:focus-visible,
 [tabindex]:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--mark);
   outline-offset: 2px;
 }
 /* Tap and hold (fuwa-core hold.svelte.ts): no text selection or the phone's own long-press menu. */

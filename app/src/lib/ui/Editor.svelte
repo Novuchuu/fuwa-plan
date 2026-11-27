@@ -333,7 +333,7 @@
   .top { display: flex; align-items: center; justify-content: space-between; height: 48px; }
   .top b { font-size: 17px; font-weight: 700; }
   .round { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card); display: grid; place-items: center; }
-  .save { height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: var(--ink); color: #fbf8f4; font-size: 15px; font-weight: 700; }
+  .save { height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 700; }
   .save:disabled { opacity: 0.45; }
   .title { height: 52px; border: 0; border-radius: 14px; background: var(--card); padding: 0 14px; font-size: 20px; font-weight: 700; }
   .title::placeholder { color: var(--fainter); }
@@ -345,7 +345,7 @@
   .chip.new { border: 1.5px dashed var(--dash); background: transparent; color: var(--soft); }
   .kinds { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); }
   .kinds button { flex: 1; height: 38px; border-radius: 12px; border: 0; background: transparent; font-size: 14px; font-weight: 700; }
-  .kinds button.on { background: var(--ink); color: #fbf8f4; }
+  .kinds button.on { background: var(--accent); color: var(--accent-ink); }
   .frow { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 46px; padding: 0 14px; border-radius: 14px; border: 0; background: var(--card); font-size: 14px; }
   .frow > span:first-child { color: var(--soft); }
   .frow b { font-size: 15px; }
@@ -386,7 +386,7 @@
   .cbtns { display: flex; gap: 8px; }
   .btn { height: 52px; padding: 0 18px; border-radius: 16px; border: 0; background: var(--bg); font-size: 15px; font-weight: 700; }
   .cbtns .btn.dark { flex: 1; font-size: 16px; }
-  .btn.dark { background: var(--ink); color: #fbf8f4; }
+  .btn.dark { background: var(--accent); color: var(--accent-ink); }
   .foot { margin: 6px 0 0; text-align: center; font-size: 11px; color: var(--faint); }
   .askBack { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 30px; background: rgba(59, 55, 68, 0.35); }
   .askBox { width: min(330px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 24px; background: var(--card); box-shadow: 0 10px 30px rgba(59, 55, 68, 0.2); }

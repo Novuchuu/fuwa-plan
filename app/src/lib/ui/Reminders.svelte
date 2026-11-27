@@ -59,7 +59,7 @@
     {#if withAt}
       <TimeChip bind:value={at} label="Remind at" />
     {/if}
-    <button type="button" class="add" aria-label="Add reminder" onclick={add}><Icon name="plus" size={18} color="#FBF8F4" width={2.4} /></button>
+    <button type="button" class="add" aria-label="Add reminder" onclick={add}><Icon name="plus" size={18} width={2.4} /></button>
   </div>
   {#each list as r, i (r.n + r.unit + (r.at ?? ''))}
     <div class="made">
@@ -77,11 +77,11 @@
   .tabs button.on { background: var(--card); color: var(--ink); font-weight: 800; box-shadow: 0 1px 3px rgba(59, 55, 68, 0.1); }
   .picks { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .picks button { height: 34px; min-width: 40px; padding: 0 10px; border-radius: 17px; border: 0; background: var(--bg); font-size: 14px; font-weight: 800; }
-  .picks button.on { background: var(--ink); color: #fbf8f4; }
+  .picks button.on { background: var(--accent); color: var(--accent-ink); }
   .picks .more { border: 1.5px dashed var(--dash); background: transparent; font-weight: 500; font-size: 13px; color: var(--faint); }
   .other { width: 56px; height: 34px; border-radius: 17px; border: 1.5px solid var(--ink); background: transparent; text-align: center; font-size: 14px; font-weight: 800; }
   .line { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--soft); }
-  .add { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--ink); margin-left: auto; display: grid; place-items: center; }
+  .add { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); margin-left: auto; display: grid; place-items: center; }
   .made { display: flex; align-items: center; gap: 8px; height: 36px; padding-left: 2px; font-size: 14px; }
   .made b { flex: 1; }
   .x { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--bg); display: grid; place-items: center; }

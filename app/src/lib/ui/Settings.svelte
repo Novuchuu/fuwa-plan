@@ -190,13 +190,13 @@
   .opts { display: flex; flex-direction: column; gap: 6px; }
   .opts.row4 { flex-direction: row; flex-wrap: wrap; margin-bottom: 12px; }
   .opts button { min-height: 46px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--bg); font-size: 15px; font-weight: 700; text-align: left; }
-  .opts button.on { background: var(--ink); color: #fbf8f4; }
+  .opts button.on { background: var(--accent); color: var(--accent-ink); }
   .label { margin: 6px 0; }
   .times { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--soft); }
   .times :global(.chip.big) { background: var(--bg); }
   .btns { display: flex; gap: 8px; }
   .btn { flex: 1; height: 48px; border: 0; border-radius: 14px; background: var(--bg); font-size: 15px; font-weight: 700; display: grid; place-items: center; width: 100%; margin-bottom: 8px; }
-  .btn.dark { background: var(--ink); color: #fbf8f4; }
+  .btn.dark { background: var(--accent); color: var(--accent-ink); }
   .btn.sm { width: auto; height: 36px; padding: 0 12px; margin: 0; font-size: 13px; }
   .file { position: relative; overflow: hidden; cursor: pointer; }
   .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
