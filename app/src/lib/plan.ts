@@ -4,7 +4,7 @@
  *
  * Three kinds of item:
  * - event: on one day with a start and end time (a shift, a class). An end before the start means it runs past
- *   midnight.
+ *   midnight. No end means it's one moment ("At 10:00 AM": a release, a launch) and takes up no time.
  * - due: something due on a day, at a time (11:59 PM unless changed). Can be marked done.
  * - span (Start & end): starts on one day and ends on the same or a later day, each at a time or at the start/end
  *   of the day. On one day with no times it's an all-day thing.
@@ -44,7 +44,7 @@ export interface Item {
   day: Day;
   /** event: start; span: start time ('' / missing = start of day). */
   start?: string;
-  /** event: end; span: end time (missing = end of day). */
+  /** event: end (missing = one moment, at `start`); span: end time (missing = end of day). */
   end?: string;
   /** span: the day it ends (same as `day` for one day). */
   endDay?: Day;
@@ -206,7 +206,7 @@ function cleanItem(x: unknown): Item | null {
   if (okId(o.group)) out.group = o.group;
   if (kind === 'event') {
     out.start = isHm(o.start) ? o.start : '09:00';
-    out.end = isHm(o.end) ? o.end : '10:00';
+    if (isHm(o.end)) out.end = o.end;
   } else if (kind === 'due') {
     out.at = isHm(o.at) ? o.at : '23:59';
     if (typeof o.done === 'number' && o.done > 0) out.done = o.done;

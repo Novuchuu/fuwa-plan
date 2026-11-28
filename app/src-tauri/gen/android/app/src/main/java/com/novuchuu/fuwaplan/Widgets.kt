@@ -120,7 +120,7 @@ internal object PlanWidgets {
     return (m - from * 60f) / ((to - from) * 60f)
   }
 
-  /** The day bar: events as blocks, flags above (start hollow, end filled), dots below for things due. */
+  /** The day bar: events as blocks, flags above (start hollow, end filled), a diamond for a moment, dots below for things due. */
   fun bar(c: Canvas, x: Float, y: Float, w: Float, d: Float, s: JSONObject, now: Float?) {
     val h = 14 * d
     val track = RectF(x, y, x + w, y + h)
@@ -147,6 +147,12 @@ internal object PlanWidgets {
         "due" -> {
           c.drawRect(mx - d, y + h * 0.6f, mx + d, y + h + 5 * d, p)
           c.drawCircle(mx, y + h + 7 * d, 4 * d, p)
+        }
+        "moment" -> {
+          val edge = mx < x + 8 * d || mx > x + w - 8 * d
+          c.drawRect(mx - d, y - 9 * d, mx + d, if (edge) y + h / 2 else y + h, p)
+          val gem = Path().apply { moveTo(mx, y - 13 * d); lineTo(mx + 4.5f * d, y - 8.5f * d); lineTo(mx, y - 4 * d); lineTo(mx - 4.5f * d, y - 8.5f * d); close() }
+          c.drawPath(gem, p)
         }
         else -> {
           val start = m.optString("k") == "start"

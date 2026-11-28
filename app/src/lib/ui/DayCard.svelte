@@ -10,6 +10,7 @@
   import SpanRow from './SpanRow.svelte';
   import DoneLine from './DoneLine.svelte';
   import AllDayRow from './AllDayRow.svelte';
+  import MomentRow from './MomentRow.svelte';
 
   /*
    * One day: its name and free time, the day bar with the hours under it, then what's on, in order. Times sit
@@ -49,6 +50,8 @@
         <span class="time ev">{clock(r.item.start ?? '09:00')}</span><EventBlock item={r.item} inner={r.inner} />
       {:else if r.t === 'allday'}
         <span class="time word" style:color={tonesOf(r.item.cat).ink}>ALL DAY</span><AllDayRow item={r.item} />
+      {:else if r.t === 'moment'}
+        <span class="time" style:color={tonesOf(r.item.cat).ink}>{short(r.time ?? '09:00')}</span><MomentRow item={r.item} />
       {:else if r.t === 'due'}
         <span class="time" style:color={tonesOf(r.item.cat).ink}>{short(r.time ?? '23:59')}</span><DueRow item={r.item} />
       {:else if r.t === 'done'}

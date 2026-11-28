@@ -16,6 +16,7 @@ export function widgetSummary() {
   const next: { time: string; title: string; c: string }[] = [];
   for (const r of v.rows) {
     if (r.t === 'event') next.push({ time: clock(r.item.start ?? '09:00', true), title: r.item.title, c: tonesOf(r.item.cat).color });
+    else if (r.t === 'moment') next.push({ time: clock(r.time ?? '09:00', true), title: r.item.title, c: tonesOf(r.item.cat).ink });
     else if (r.t === 'due') next.push({ time: clock(r.time ?? '23:59', true), title: r.item.title + ' due', c: tonesOf(r.item.cat).color });
     else if (r.t === 'start' || r.t === 'end') next.push({ time: r.t === 'start' ? 'STARTS' : 'ENDS', title: r.item.title, c: tonesOf(r.item.cat).ink });
     else if (r.t === 'allday') next.push({ time: 'ALL DAY', title: r.item.title, c: tonesOf(r.item.cat).ink });

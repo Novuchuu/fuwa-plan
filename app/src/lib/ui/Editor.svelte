@@ -16,6 +16,7 @@
   import DueRow from './DueRow.svelte';
   import SpanRow from './SpanRow.svelte';
   import AllDayRow from './AllDayRow.svelte';
+  import MomentRow from './MomentRow.svelte';
 
   /*
    * New and Edit: a page of its own. Name, category, kind (new only), when, copies on more days (events and
@@ -35,6 +36,8 @@
   let day = $state<Day>(editing?.day ?? untrack(() => open.day));
   let start = $state(editing?.start ?? '');
   let end = $state(editing?.end ?? '');
+  /* An event "At" one time (no end): a release, a launch. */
+  let atOnce = $state(!!editing && editing.kind === 'event' && !editing.end);
   let endDay = $state<Day>(editing?.endDay ?? editing?.day ?? untrack(() => open.day));
   let dueAt = $state(editing?.at ?? '23:59');
   let rem = $state<Reminder[]>(editing ? structuredClone($state.snapshot(editing.rem)) : P.settings.newRem ? [{ ...P.settings.newRem }] : []);
@@ -113,7 +116,7 @@
     const d: Omit<Item, 'id' | 'mod'> = { kind, title: title.trim() || 'Untitled', cat, note: note.trim() ? note : '', day, rem: $state.snapshot(rem) as Reminder[] };
     if (kind === 'event') {
       d.start = start || '09:00';
-      d.end = end || '10:00';
+      if (!atOnce) d.end = end || '10:00';
     } else if (kind === 'due') d.at = dueAt || '23:59';
     else {
       if (start) d.start = start;
@@ -131,6 +134,7 @@
     if (!editing) return '';
     const d = draft();
     if (d.start !== editing.start && kind !== 'due') return `Start time ${editing.start ? clock(editing.start) : 'start of day'} → ${d.start ? clock(d.start) : 'start of day'}.`;
+    if (kind === 'event' && !d.end !== !editing.end) return d.end ? `Now ${timeRange(d.start ?? '09:00', d.end)}, not just at ${clock(editing.start ?? '09:00')}.` : `Now just at ${clock(d.start ?? '09:00')}, with no end time.`;
     if (d.end !== editing.end && kind !== 'due') return `End time ${editing.end ? clock(editing.end) : 'end of day'} → ${d.end ? clock(d.end) : 'end of day'}.`;
     if (d.at !== editing.at && kind === 'due') return `Due time ${clock(editing.at ?? '23:59')} → ${clock(d.at ?? '23:59')}.`;
     if (d.title !== editing.title) return `Name "${editing.title}" → "${d.title}".`;
@@ -205,12 +209,19 @@
   {#if kind === 'event'}
     <div class="label">WHEN</div>
     <button type="button" class="frow" onclick={() => (pickDay = 'day')}><span>Day</span><b>{dateLong(day)}</b></button>
-    <div class="times">
-      <TimeChip big bind:value={start} label="Starts" onset={() => (timesTouched = true)} />
-      <span class="arrow">→</span>
-      <TimeChip big bind:value={end} label="Ends" onset={() => (timesTouched = true)} />
+    <div class="howlong" role="radiogroup" aria-label="How long">
+      {#each [[false, 'From – to'], [true, 'At']] as [v, l] (l)}
+        <button type="button" role="radio" aria-checked={atOnce === v} class:on={atOnce === v} onclick={() => (atOnce = v as boolean)}>{l}</button>
+      {/each}
     </div>
-    {#if usualFilled && !timesTouched}<p class="hint" style:color={t.ink}>{catOf(cat).name}'s usual time, filled in for you</p>{/if}
+    <div class="times">
+      <TimeChip big bind:value={start} label={atOnce ? 'At' : 'Starts'} onset={() => (timesTouched = true)} />
+      {#if !atOnce}
+        <span class="arrow">→</span>
+        <TimeChip big bind:value={end} label="Ends" onset={() => (timesTouched = true)} />
+      {/if}
+    </div>
+    {#if usualFilled && !timesTouched && !atOnce}<p class="hint" style:color={t.ink}>{catOf(cat).name}'s usual time, filled in for you</p>{/if}
   {:else if kind === 'due'}
     <div class="label">DUE</div>
     <div class="pair">
@@ -260,7 +271,9 @@
       <div class="label">HOW IT WILL LOOK</div>
       {#if kind !== 'event'}<div class="pday">{dateLong(day).toUpperCase().replace(',', '')}</div>{/if}
       <div class="prow" inert>
-        {#if kind === 'event'}
+        {#if kind === 'event' && atOnce}
+          <span class="pt" style:color={t.ink}>{clock(preview.start ?? '09:00', true)}</span><MomentRow item={preview} />
+        {:else if kind === 'event'}
           <span class="pt ev">{clock(preview.start ?? '09:00')}</span><EventBlock item={preview} inner={[]} />
         {:else if kind === 'due'}
           <span class="pt" style:color={t.ink}>{clock(preview.at ?? '23:59')}</span><DueRow item={preview} />
@@ -295,7 +308,7 @@
 
 <Sheet open={calOpen} onclose={() => (calOpen = false)} label="Copy to more days">
   {#if calOpen}
-    <div class="ch"><b>Copy to more days</b><span>{catOf(cat).name} · {kind === 'event' ? timeRange(start || '09:00', end || '10:00') : 'due ' + clock(dueAt || '23:59')} on each day</span></div>
+    <div class="ch"><b>Copy to more days</b><span>{catOf(cat).name} · {kind === 'event' ? (atOnce ? 'at ' + clock(start || '09:00') : timeRange(start || '09:00', end || '10:00')) : 'due ' + clock(dueAt || '23:59')} on each day</span></div>
     <Calendar many bind:picked={calPicked} origin={day} color={t.color} />
     {@const picks = calPicked.filter((d) => d !== day)}
     <p class="tip">Tap or drag over days · swipe for the next month</p>
@@ -356,6 +369,9 @@
   .tm { flex: 1; min-width: 0; padding-right: 8px; }
   .tm :global(.chip) { background: transparent; }
   .tm :global(.face) { font-size: 15px; font-weight: 700; }
+  .howlong { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); }
+  .howlong button { flex: 1; height: 34px; border-radius: 12px; border: 0; background: transparent; font-size: 14px; font-weight: 700; color: var(--soft); }
+  .howlong button.on { background: var(--accent-soft); color: var(--ink); }
   .times { display: flex; align-items: center; gap: 8px; }
   .arrow { color: var(--faint); }
   .hint { margin: -4px 0 0; font-size: 12px; }

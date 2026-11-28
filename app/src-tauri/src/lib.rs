@@ -10,7 +10,8 @@ mod update;
 
 /// The shape of the synced data (src/lib/plan.ts). Bump it whenever that changes: devices only sync with the
 /// same format, because an older app would drop what it doesn't know about and the result is saved on both.
-/// 1: 0.1.0. 2: Start & end items can repeat a reminder while they run (`every`).
+/// 1: 0.1.0. 2: Start & end items can repeat a reminder while they run (`every`); an event can have no end (one
+/// moment, "At 10:00 AM"), which an older app would have turned into 9–10 AM.
 pub const SYNC_FORMAT: u64 = 2;
 
 /// The app's saved data, read once at start. None on a first start.

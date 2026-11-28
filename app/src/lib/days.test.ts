@@ -46,6 +46,37 @@ describe('a day', () => {
   });
 });
 
+describe('one moment (an event with no end)', () => {
+  const rel = () => mk({ kind: 'event', day: '2026-12-05', start: '10:00' });
+  it('takes no time and does not spill into the next day', () => {
+    const r = rel();
+    const idx = indexDays([r]);
+    const v = dayView('2026-12-05', idx, S);
+    expect(v.segs).toEqual([]);
+    expect(v.free).toBeCloseTo(18);
+    expect(v.rows.map((x) => x.t)).toEqual(['moment']);
+    expect(v.marks).toEqual([{ kind: 'moment', pos: 4 / 18, item: r }]);
+    expect(dayView('2026-12-06', idx, S).rows).toEqual([]);
+  });
+  it('sits inside an event it happens during', () => {
+    const shift = mk({ kind: 'event', day: '2026-12-05', start: '09:00', end: '17:00' });
+    const v = dayView('2026-12-05', indexDays([shift, rel()]), S);
+    expect(v.rows.map((x) => x.t)).toEqual(['event']);
+    expect(v.rows[0].t === 'event' && v.rows[0].inner.map((l) => l.t)).toEqual(['moment']);
+  });
+  it('keeps having no end when read from outside', () => {
+    const r = rel();
+    const out = cleanData({ cats: [], items: [r], settings: S });
+    expect(out.items[0].end).toBeUndefined();
+    expect(out.items[0].start).toBe('10:00');
+  });
+  it('counts as an event with no hours', () => {
+    const c: Category = { id: 'c', name: 'Games', color: '#9C7BA6', order: 0, mod: 0 };
+    const st = catStats({ cats: [c], items: [rel()], settings: S }, [c], '2026-12-01', '2026-12-31');
+    expect(st[0]).toMatchObject({ events: 1, minutes: 0 });
+  });
+});
+
 describe('the Due box and running', () => {
   const now = at('2026-11-27', '12:00');
   it('groups by week, overdue first, two weeks only', () => {
