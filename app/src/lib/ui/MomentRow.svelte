@@ -7,7 +7,7 @@
   import Sparkle from './Sparkle.svelte';
 
   /*
-   * Something at one moment (an event with no end: a release, a launch): a slim tinted pill with a sparkle.
+   * Something at one moment (an event with no end: a release, a launch): a slim tinted pill, with a star if picked.
    * `inner`: the smaller version inside an event's block, which also says the time.
    */
   let { item, inner = false }: { item: Item; inner?: boolean } = $props();
@@ -16,7 +16,7 @@
 </script>
 
 <div class="moment" class:inner style:background={inner ? 'var(--card)' : t.tint} use:press={{ tap: () => openDetail(item), items: () => quickActions(item), label: item.title }} role="button" tabindex="0" aria-label="{item.title}, at {time}">
-  <Sparkle color={t.ink} size={inner ? 12 : 14} />
+  {#if item.star}<Sparkle color={t.ink} size={inner ? 12 : 14} />{/if}
   <span class="name">{item.title}</span>
   {#if inner}<span class="when" style:color={t.ink}>at {time}</span>{/if}
 </div>

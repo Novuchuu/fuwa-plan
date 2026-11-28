@@ -17,6 +17,7 @@
   import SpanRow from './SpanRow.svelte';
   import AllDayRow from './AllDayRow.svelte';
   import MomentRow from './MomentRow.svelte';
+  import Sparkle from './Sparkle.svelte';
 
   /*
    * New and Edit: a page of its own. Name, category, kind (new only), when, copies on more days (events and
@@ -38,6 +39,7 @@
   let end = $state(editing?.end ?? '');
   /* An event "At" one time (no end): a release, a launch. */
   let atOnce = $state(!!editing && editing.kind === 'event' && !editing.end);
+  let star = $state(!!editing?.star);
   let endDay = $state<Day>(editing?.endDay ?? editing?.day ?? untrack(() => open.day));
   let dueAt = $state(editing?.at ?? '23:59');
   let rem = $state<Reminder[]>(editing ? structuredClone($state.snapshot(editing.rem)) : P.settings.newRem ? [{ ...P.settings.newRem }] : []);
@@ -117,6 +119,7 @@
     if (kind === 'event') {
       d.start = start || '09:00';
       if (!atOnce) d.end = end || '10:00';
+      else if (star) d.star = true;
     } else if (kind === 'due') d.at = dueAt || '23:59';
     else {
       if (start) d.start = start;
@@ -139,6 +142,7 @@
     if (d.at !== editing.at && kind === 'due') return `Due time ${clock(editing.at ?? '23:59')} → ${clock(d.at ?? '23:59')}.`;
     if (d.title !== editing.title) return `Name "${editing.title}" → "${d.title}".`;
     if (d.cat !== editing.cat) return `Category ${catOf(editing.cat).name} → ${catOf(d.cat).name}.`;
+    if (!!d.star !== !!editing.star) return d.star ? 'Star added.' : 'Star taken off.';
     if (d.note !== editing.note) return 'The note changed.';
     if (JSON.stringify(d.rem) !== JSON.stringify(editing.rem) || JSON.stringify(d.every ?? []) !== JSON.stringify(editing.every ?? [])) return 'The reminders changed.';
     return '';
@@ -146,7 +150,7 @@
   const sharedChanged = () => {
     if (!editing) return false;
     const d = draft();
-    return (['title', 'cat', 'note', 'start', 'end', 'at', 'kind'] as const).some((k) => (d[k] ?? '') !== (editing[k] ?? '')) || JSON.stringify(d.rem) !== JSON.stringify(editing.rem);
+    return (['title', 'cat', 'note', 'start', 'end', 'star', 'at', 'kind'] as const).some((k) => (d[k] ?? '') !== (editing[k] ?? '')) || JSON.stringify(d.rem) !== JSON.stringify(editing.rem);
   };
 
   function close() {
@@ -219,6 +223,8 @@
       {#if !atOnce}
         <span class="arrow">→</span>
         <TimeChip big bind:value={end} label="Ends" onset={() => (timesTouched = true)} />
+      {:else}
+        <button type="button" class="star" class:on={star} style:--tint={t.tint} style:--ink={t.ink} aria-pressed={star} onclick={() => (star = !star)}><Sparkle color={star ? t.ink : 'var(--faint)'} size={14} />Star</button>
       {/if}
     </div>
     {#if usualFilled && !timesTouched && !atOnce}<p class="hint" style:color={t.ink}>{catOf(cat).name}'s usual time, filled in for you</p>{/if}
@@ -374,6 +380,8 @@
   .howlong button.on { background: var(--accent-soft); color: var(--ink); }
   .times { display: flex; align-items: center; gap: 8px; }
   .arrow { color: var(--faint); }
+  .star { display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 14px; border-radius: 14px; border: 1.5px dashed var(--dash); background: transparent; font-size: 15px; font-weight: 700; color: var(--soft); }
+  .star.on { border: 1.5px solid transparent; background: var(--tint); color: var(--ink); }
   .hint { margin: -4px 0 0; font-size: 12px; }
   .copyrow { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border-radius: 14px; border: 0; background: var(--card); text-align: left; }
   .copyrow b { flex: 1; font-size: 15px; }

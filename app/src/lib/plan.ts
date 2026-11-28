@@ -46,6 +46,8 @@ export interface Item {
   start?: string;
   /** event: end (missing = one moment, at `start`); span: end time (missing = end of day). */
   end?: string;
+  /** A moment shown with a star in its row (off unless picked). */
+  star?: true;
   /** span: the day it ends (same as `day` for one day). */
   endDay?: Day;
   /** due: the time it's due. */
@@ -207,6 +209,7 @@ function cleanItem(x: unknown): Item | null {
   if (kind === 'event') {
     out.start = isHm(o.start) ? o.start : '09:00';
     if (isHm(o.end)) out.end = o.end;
+    else if (o.star === true) out.star = true;
   } else if (kind === 'due') {
     out.at = isHm(o.at) ? o.at : '23:59';
     if (typeof o.done === 'number' && o.done > 0) out.done = o.done;

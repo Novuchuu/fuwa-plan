@@ -69,6 +69,9 @@ describe('one moment (an event with no end)', () => {
     const out = cleanData({ cats: [], items: [r], settings: S });
     expect(out.items[0].end).toBeUndefined();
     expect(out.items[0].start).toBe('10:00');
+    expect(out.items[0].star).toBeUndefined();
+    const starred = cleanData({ cats: [], items: [{ ...r, id: 'j', star: true }, { ...r, id: 'k', end: '11:00', star: true }], settings: S });
+    expect(starred.items.map((x) => x.star)).toEqual([true, undefined]);
   });
   it('counts as an event with no hours', () => {
     const c: Category = { id: 'c', name: 'Games', color: '#9C7BA6', order: 0, mod: 0 };

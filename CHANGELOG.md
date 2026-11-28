@@ -11,7 +11,7 @@
   left two or three of each). Their items move over; nothing is lost. It happens when the app opens and after
   every sync. A new or renamed category can't take a name already in use ("You already have School").
 - Events can be one moment, like a release date: under the day, switch **From – to** to **At** and pick one
-  time. It shows as a slim row with a sparkle and a sparkle on the day bar (its stem runs to the bottom of the
+  time. It shows as a slim row (tap **Star** to give it a star; off by default) and a sparkle on the day bar (its stem runs to the bottom of the
   bar like the flags'), takes up no free time, and sits inside a shift it happens during.
 - Sync format 2 (the new reminders and one-moment events are part of the synced data): devices sync again once all have this version;
   until then the update card says which one is behind.
