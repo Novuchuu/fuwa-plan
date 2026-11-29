@@ -150,8 +150,8 @@ internal object PlanWidgets {
         }
         "moment" -> {
           val edge = mx < x + 8 * d || mx > x + w - 8 * d
-          c.drawRect(mx - d, y - 9 * d, mx + d, if (edge) y + h / 2 else y + h, p)
-          val gem = Path().apply { moveTo(mx, y - 13 * d); lineTo(mx + 4.5f * d, y - 8.5f * d); lineTo(mx, y - 4 * d); lineTo(mx - 4.5f * d, y - 8.5f * d); close() }
+          c.drawRect(mx - d, y - 2 * d, mx + d, if (edge) y + h / 2 else y + h, p)
+          val gem = Path().apply { moveTo(mx, y - 6 * d); lineTo(mx + 2 * d, y - 4 * d); lineTo(mx, y - 2 * d); lineTo(mx - 2 * d, y - 4 * d); close() }
           c.drawPath(gem, p)
         }
         else -> {

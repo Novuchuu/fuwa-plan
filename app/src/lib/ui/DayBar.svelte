@@ -47,10 +47,10 @@
     if (x > W - 6) return { sx: W - 2, cx: W - 1, edge: true };
     return { sx: x - 1, cx: x, edge: false };
   }
-  /* A moment: the stem where it happens, the sparkle centred on it (kept inside the bar's width). */
+  /* A moment: a short stem where it happens with a small star centred on its tip (even at the very edge). */
   function momentGeo(pos: number) {
     const sl = Math.min(Math.max(pos * W - 1, 0), W - 2);
-    const il = Math.min(Math.max(sl - 4, 0), W - 10);
+    const il = sl - 1;
     return { sl, il, edge: sl < 8 || sl > W - 10 };
   }
   function flagGeo(g: Group) {
@@ -81,9 +81,9 @@
       {:else if g.kind === 'moment'}
         {@const f = momentGeo(g.pos)}
         {@const col = tonesOf(g.items[0].cat).ink}
-        <span class="stem" style:left="{f.sl}px" style:top="-10px" style:height="{f.edge ? 19 : 26}px" style:background={col}></span>
-        {#if g.items.length > 1}<span class="flag ghost" style:left="{f.il + 3}px" style:top="-14px"><Sparkle color={col} size={10} /></span>{/if}
-        <span class="flag" style:left="{f.il}px" style:top="-11px"><Sparkle color={col} size={10} /></span>
+        <span class="stem" style:left="{f.sl}px" style:top="-2px" style:height="{f.edge ? 10 : 18}px" style:background={col}></span>
+        {#if g.items.length > 1}<span class="flag ghost" style:left="{f.il + 3}px" style:top="-8px"><Sparkle color={col} size={4} /></span>{/if}
+        <span class="flag" style:left="{f.il}px" style:top="-6px"><Sparkle color={col} size={4} /></span>
       {:else}
         {@const f = flagGeo(g)}
         {@const col = tonesOf(g.items[0].cat).ink}
