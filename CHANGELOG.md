@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Fixed: with the app open on a phone, reminders were cancelled and set again every 1.5 seconds (each
+  round saved, and the save started the next round). Now they're set once after each change.
+- Fixed: a reminder "1 month before" something on the 29th–31st went off in the wrong month (Mar 31 → Mar 3).
+  It now goes off on the shorter month's last day (Feb 28).
 - Holding an item on Android now opens its quick actions (needs fuwa-core with the hold fix). Before, the phone's
   own long-press cancelled the hold, or closed the menu the moment it opened.
 - Categories: "Month" is now **4 weeks**, looking ahead from today (Nov 27 – Dec 24) instead of covering the
