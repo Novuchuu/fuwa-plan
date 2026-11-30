@@ -47,10 +47,13 @@
     if (x > W - 6) return { sx: W - 2, cx: W - 1, edge: true };
     return { sx: x - 1, cx: x, edge: false };
   }
-  /* A moment: a short stem where it happens with a small star centred on its tip (even at the very edge). */
+  /*
+   * A moment: a short stem where it happens, with a small star at its tip like a little flag: on the right of
+   * the stem, or on its left at the right-hand end so it stays inside the bar.
+   */
   function momentGeo(pos: number) {
     const sl = Math.min(Math.max(pos * W - 1, 0), W - 2);
-    const il = sl - 1;
+    const il = sl > W - 10 ? sl - 3 : sl + 1;
     return { sl, il, edge: sl < 8 || sl > W - 10 };
   }
   function flagGeo(g: Group) {
@@ -82,7 +85,7 @@
         {@const f = momentGeo(g.pos)}
         {@const col = tonesOf(g.items[0].cat).ink}
         <span class="stem" style:left="{f.sl}px" style:top="-2px" style:height="{f.edge ? 10 : 18}px" style:background={col}></span>
-        {#if g.items.length > 1}<span class="flag ghost" style:left="{f.il + 3}px" style:top="-8px"><Sparkle color={col} size={4} /></span>{/if}
+        {#if g.items.length > 1}<span class="flag ghost" style:left="{f.il + 3}px" style:top="-9px"><Sparkle color={col} size={4} /></span>{/if}
         <span class="flag" style:left="{f.il}px" style:top="-6px"><Sparkle color={col} size={4} /></span>
       {:else}
         {@const f = flagGeo(g)}
