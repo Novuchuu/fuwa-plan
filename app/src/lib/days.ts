@@ -22,6 +22,7 @@ export function startOf(it: Item): number {
 /** When an item ends (an event past midnight ends the next day; a span's untimed end is the end of its day). */
 export function endOf(it: Item): number {
   if (it.kind === 'due') return startOf(it);
+  if (isMoment(it)) return startOf(it);
   if (it.kind === 'event') {
     const s = minutesOf(it.start ?? '00:00'), e = minutesOf(it.end ?? '00:00');
     return at(e > s ? it.day : addDays(it.day, 1), it.end);
@@ -33,15 +34,19 @@ export const isOverdue = (it: Item, now: number): boolean => it.kind === 'due' &
 /** One day, no times: shown as ALL DAY. */
 export const isAllDay = (it: Item): boolean => it.kind === 'span' && !it.start && !it.end && (it.endDay ?? it.day) === it.day;
 
-/** Minutes an event lasts. */
+/** An event with no end: one moment ("At 10:00 AM"). */
+export const isMoment = (it: Item): boolean => it.kind === 'event' && !it.end;
+
+/** Minutes an event lasts (a moment: none). */
 export function eventMinutes(it: Item): number {
+  if (isMoment(it)) return 0;
   const s = minutesOf(it.start ?? '00:00'), e = minutesOf(it.end ?? '00:00');
   return e > s ? e - s : e + 1440 - s;
 }
 
 /* ---------- one day ---------- */
 
-export type MarkKind = 'start' | 'end' | 'due';
+export type MarkKind = 'start' | 'end' | 'due' | 'moment';
 export interface Mark {
   kind: MarkKind;
   /** 0 = left edge of the bar, 1 = right edge. */
@@ -53,7 +58,7 @@ export interface Seg {
   from: number;
   to: number;
 }
-export type Leaf = { t: 'due' | 'done' | 'start' | 'end'; item: Item; time: string | null };
+export type Leaf = { t: 'due' | 'done' | 'start' | 'end' | 'moment'; item: Item; time: string | null };
 export type Row = Leaf | { t: 'allday'; item: Item } | { t: 'event'; item: Item; inner: Leaf[] };
 
 export interface DayView {
@@ -83,7 +88,7 @@ export function indexDays(items: Item[]): DayIndex {
   for (const it of items) {
     put(byDay, it.day, it);
     if (it.kind === 'span' && it.endDay && it.endDay !== it.day) put(byDay, it.endDay, it);
-    if (it.kind === 'event' && minutesOf(it.end ?? '00:00') <= minutesOf(it.start ?? '00:00')) put(spill, addDays(it.day, 1), it);
+    if (it.kind === 'event' && it.end && minutesOf(it.end) <= minutesOf(it.start ?? '00:00')) put(spill, addDays(it.day, 1), it);
   }
   return { byDay, spill };
 }
@@ -103,7 +108,11 @@ export function dayView(day: Day, idx: DayIndex, s: Settings): DayView {
   const leaves: { key: number; leaf: Leaf }[] = [];
   const rows: { key: number; row: Row }[] = [];
   for (const it of items) {
-    if (it.kind === 'event' && it.day === day) {
+    if (isMoment(it) && it.day === day) {
+      const m = minutesOf(it.start ?? '09:00');
+      marks.push({ kind: 'moment', pos: pos(m), item: it });
+      leaves.push({ key: m, leaf: { t: 'moment', item: it, time: it.start ?? '09:00' } });
+    } else if (it.kind === 'event' && it.day === day) {
       const sm = minutesOf(it.start ?? '00:00');
       const em = sm + eventMinutes(it);
       events.push({ item: it, s: sm, e: em });
@@ -301,7 +310,7 @@ export interface Entry {
   day: Day;
   key: number;
   item: Item;
-  what: 'event' | 'due' | 'start' | 'end' | 'allday';
+  what: 'event' | 'moment' | 'due' | 'start' | 'end' | 'allday';
 }
 
 /** A category's things from `from` on (and every overdue one before), in order. */
@@ -314,7 +323,7 @@ export function catEntries(items: Item[], cat: string, from: Day, now: number): 
       if (isOverdue(it, now)) overdue.push(e);
       else if (it.day >= from) later.push(e);
     } else if (it.kind === 'event') {
-      if (it.day >= from) later.push({ day: it.day, key: startOf(it), item: it, what: 'event' });
+      if (it.day >= from) later.push({ day: it.day, key: startOf(it), item: it, what: isMoment(it) ? 'moment' : 'event' });
     } else if (isAllDay(it)) {
       if (it.day >= from) later.push({ day: it.day, key: startOf(it), item: it, what: 'allday' });
     } else {

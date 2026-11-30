@@ -4,11 +4,12 @@
   import { tonesOf } from '../store.svelte';
   import Flag from './Flag.svelte';
   import Flower from './Flower.svelte';
+  import Sparkle from './Sparkle.svelte';
 
   /*
    * The day bar: the bar's hours (6a–12a unless changed) with each event as a block in its colour. Above it,
-   * flags where things start and end (stems run through the bar; at the rounded ends they stop halfway, at the
-   * very edge). Below it, a dot where something is due. Several at one spot show a faded second flag or dot
+   * flags where things start and end, and a sparkle where something happens at one moment (stems run through the
+   * bar; at the rounded ends they stop halfway, at the very edge). Below it, a dot where something is due. Several at one spot show a faded second flag or dot
    * behind. Today has the flower where now is.
    */
   let { view, now = null }: { view: DayView; now?: number | null } = $props();
@@ -46,6 +47,12 @@
     if (x > W - 6) return { sx: W - 2, cx: W - 1, edge: true };
     return { sx: x - 1, cx: x, edge: false };
   }
+  /* A moment: a short stem where it happens, with a small star just above its tip (centred, even at the edges). */
+  function momentGeo(pos: number) {
+    const sl = Math.min(Math.max(pos * W - 1, 0), W - 2);
+    const il = sl - 1;
+    return { sl, il, edge: sl < 8 || sl > W - 10 };
+  }
   function flagGeo(g: Group) {
     const x = g.pos * W;
     const both = (kindsAt.get(g.pos.toFixed(4))?.size ?? 0) > 1 && kindsAt.get(g.pos.toFixed(4))!.has('start') && kindsAt.get(g.pos.toFixed(4))!.has('end');
@@ -71,6 +78,12 @@
         <span class="stem" style:left="{d.sx}px" style:top="{d.edge ? 8 : 14}px" style:height="{d.edge ? 14 : 8}px" style:background={col}></span>
         {#if g.items.length > 1}<span class="dot ghost" style:left="{d.cx + 4}px" style:top="20px" style:background={col}></span>{/if}
         <span class="dot" class:ringed={g.items.length > 1} style:left="{d.cx}px" style:background={col}></span>
+      {:else if g.kind === 'moment'}
+        {@const f = momentGeo(g.pos)}
+        {@const col = tonesOf(g.items[0].cat).ink}
+        <span class="stem" style:left="{f.sl}px" style:top="-2px" style:height="{f.edge ? 10 : 18}px" style:background={col}></span>
+        {#if g.items.length > 1}<span class="flag moment ghost" style:left="{f.il + 3}px" style:top="-8px"><Sparkle color={col} size={4} /></span>{/if}
+        <span class="flag moment" style:left="{f.il}px" style:top="-6px"><Sparkle color={col} size={4} /></span>
       {:else}
         {@const f = flagGeo(g)}
         {@const col = tonesOf(g.items[0].cat).ink}
@@ -96,5 +109,6 @@
   .dot.ringed { box-shadow: 0 0 0 1.5px var(--card); }
   .flag { position: absolute; line-height: 0; }
   .flag.ghost { opacity: 0.45; }
+  .moment :global(svg) { display: block; }
   .now { position: absolute; top: -2px; line-height: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18)); }
 </style>

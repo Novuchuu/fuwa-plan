@@ -15,6 +15,8 @@ export function samplePlan(today: Day): PlanData {
   const shifts = newId();
   for (const n of [0, 1, 4, 5, 6, 8]) add({ kind: 'event', title: 'Walmart', cat: id('Walmart'), day: d(n), start: '13:00', end: '22:00', group: shifts, rem: [{ n: 1, unit: 'hours' }], note: 'Bring badge, park in the back lot' });
   add({ kind: 'event', title: 'Walmart', cat: id('Walmart'), day: d(2), start: '12:00', end: '21:00' });
+  add({ kind: 'event', title: 'Game release', cat: id('Games'), day: d(3), start: '10:00', star: true });
+  add({ kind: 'event', title: 'Album out', cat: id('Fun'), day: d(3), start: '06:00' });
   add({ kind: 'event', title: 'Rhino gig', cat: id('Rhino gig'), day: d(2), start: '06:00', end: '11:00' });
   add({ kind: 'due', title: 'Reading response', cat: id('School'), day: d(-6), at: '23:59' });
   add({ kind: 'due', title: 'Reading quiz', cat: id('School'), day: d(1), at: '09:00' });

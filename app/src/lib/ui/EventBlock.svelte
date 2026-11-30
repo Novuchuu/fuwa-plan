@@ -8,8 +8,9 @@
   import DueRow from './DueRow.svelte';
   import SpanRow from './SpanRow.svelte';
   import DoneLine from './DoneLine.svelte';
+  import MomentRow from './MomentRow.svelte';
 
-  /* An event: a tinted block with its name and end time. Things due, starting or ending during it sit inside. */
+  /* An event: a tinted block with its name and end time. Things due, starting, ending or happening during it sit inside. */
   let { item, inner }: { item: Item; inner: Leaf[] } = $props();
   const t = $derived(tonesOf(item.cat));
 </script>
@@ -19,6 +20,7 @@
   {#each inner as l (l.item.id + l.t)}
     {#if l.t === 'due'}<DueRow item={l.item} inner />
     {:else if l.t === 'done'}<DoneLine item={l.item} />
+    {:else if l.t === 'moment'}<MomentRow item={l.item} inner />
     {:else}<SpanRow item={l.item} kind={l.t} time={l.time} inner />{/if}
   {/each}
 </div>

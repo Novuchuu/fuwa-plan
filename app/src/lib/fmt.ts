@@ -1,7 +1,7 @@
 /* Words and labels the screens share. */
 import { clock, dateOf, daysBetween, minutesOf, monthShort, dateNum, type Day } from '@fuwa/core/dates';
 import type { Item, Reminder, Repeat } from './plan';
-import { eventMinutes } from './days';
+import { eventMinutes, isMoment } from './days';
 
 const WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const WDs = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -36,7 +36,7 @@ export function hoursLabel(min: number): string {
   const h = Math.round((min / 60) * 2) / 2;
   return `${Number.isInteger(h) ? h : h.toFixed(1)} h`;
 }
-export const eventHours = (it: Item) => hoursLabel(eventMinutes(it));
+export const eventHours = (it: Item) => (isMoment(it) ? '' : hoursLabel(eventMinutes(it)));
 
 const SING: Record<string, string> = { minutes: 'minute', hours: 'hour', days: 'day', weeks: 'week', months: 'month' };
 /** "1 day before at 9:00 AM", "30 minutes before". */
@@ -58,6 +58,7 @@ export function repeatText(r: Repeat, weekStart: 0 | 1 = 0): string {
 
 /** What the details sheet says for when. */
 export function whenText(it: Item): string {
+  if (isMoment(it)) return `${dateLong(it.day)} · at ${clock(it.start ?? '09:00')}`;
   if (it.kind === 'event') return `${dateLong(it.day)} · ${timeRange(it.start ?? '09:00', it.end ?? '10:00')}`;
   if (it.kind === 'due') return `Due ${dateLong(it.day)} · ${clock(it.at ?? '23:59')}`;
   const end = it.endDay ?? it.day;

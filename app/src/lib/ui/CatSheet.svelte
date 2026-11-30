@@ -8,6 +8,7 @@
   import { dateShort, timeRange } from '../fmt';
   import Icon from './Icon.svelte';
   import Flag from './Flag.svelte';
+  import Sparkle from './Sparkle.svelte';
 
   /*
    * One category: how many events, things due and starts/ends in the period (‹ › for another), then everything
@@ -52,6 +53,7 @@
   function title(e: Entry): string {
     const it = e.item;
     if (e.what === 'due') return it.at && it.at !== '23:59' ? `${it.title} · ${clock(it.at, true)}` : it.title;
+    if (e.what === 'moment') return `${it.title} · ${clock(it.start ?? '09:00', true)}`;
     if (e.what === 'event') return `${it.title} · ${timeRange(it.start ?? '09:00', it.end ?? '10:00')}`;
     if (e.what === 'start') return `${it.title} starts`;
     if (e.what === 'end') return `${it.title} ends`;
@@ -64,6 +66,7 @@
     <span class="ic">
       {#if e.what === 'due'}<i class="ring" style:border-color={over ? 'var(--red)' : t.color}></i>
       {:else if e.what === 'event'}<i class="sq" style:background={t.color}></i>
+      {:else if e.what === 'moment'}<Sparkle color={t.ink} size={13} />
       {:else if e.what === 'allday'}<i class="pill" style:background={t.color}></i>
       {:else}<Flag kind={e.what} color={t.ink} size={13} />{/if}
     </span>
