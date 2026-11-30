@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- The home-screen widgets move on to the new day at midnight by themselves. Before, Today still showed
+  yesterday until the app was opened. The app now leaves the widgets the next week ahead, a quiet alarm redraws
+  them just after midnight (also after a restart, an update, or a clock or time-zone change), and Due next turns
+  things red once their time passes.
 - Holding an item on Android now opens its quick actions (needs fuwa-core with the hold fix). Before, the phone's
   own long-press cancelled the hold, or closed the menu the moment it opened.
 - Categories: "Month" is now **4 weeks**, looking ahead from today (Nov 27 – Dec 24) instead of covering the
