@@ -1,0 +1,9 @@
+{
+  "name": "verify-fuwa-plan",
+  "private": true,
+  "type": "module",
+  "description": "Browser harness for Fuwa Plan. Wraps the app's own checks; it is not a test runner.",
+  "dependencies": {
+    "playwright": "1.56.1"
+  }
+}
