@@ -1,7 +1,7 @@
 /**
  * "What's new": shown once on each device the first time the app opens after an update (ui/WhatsNew.svelte), the
  * same card as Fuwa Focus and Fuwa Note. Newest version first. Add an entry when a release has something worth
- * knowing; keep each to a title and one short sentence. 0.1.0 is the first release, so there's nothing yet.
+ * knowing; keep each to a title and one short sentence. A new install marks the current entry seen.
  */
 export interface NewsItem {
   icon: string;
@@ -9,7 +9,17 @@ export interface NewsItem {
   text: string;
 }
 
-export const NEWS: { v: string; items: NewsItem[] }[] = [];
+export const NEWS: { v: string; items: NewsItem[] }[] = [
+  {
+    v: '0.1.1',
+    items: [
+      { icon: '🌙', title: 'Midnight', text: 'Today and Due next move on at midnight, even if you have not opened the app.' },
+      { icon: '✦', title: 'One moment', text: 'An event can be a single time. Switch From – to over to At.' },
+      { icon: '🔔', title: 'While it runs', text: 'A start-and-end item can remind you on chosen days until it ends.' },
+      { icon: '🔄', title: 'Update every device', text: 'Every device running Plan must update before sync works again.' }
+    ]
+  }
+];
 
 /** The newest version that has notes ('' while there are none). */
 export const NEWS_VERSION = NEWS[0]?.v ?? '';
