@@ -1,8 +1,10 @@
 package com.novuchuu.fuwaplan
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -20,12 +22,18 @@ import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 /*
  * Fuwa Plan's home-screen widgets. The page writes a small summary to widget.json (save_widget in
  * src-tauri/src/lib.rs, built in src/lib/widgets.ts); these only read it and draw it as one picture.
  * A tap opens the app. Nothing here talks to the network or reads anything else.
+ *
+ * The summary holds today and the next few days (widgetDays.ts), so a new day needs no app: at midnight a quiet
+ * alarm (DayChange below) redraws the widgets, and they pick the entry for the new date.
  *
  * - Today (4×2): today's day bar with the flower at now, the free time, and what's next.
  * - Due next (2×2 and up): what's due soonest, overdue first. Small shows the next one, medium three, large as
@@ -52,7 +60,26 @@ internal object PlanWidgets {
     return try { JSONObject(found.readText(Charsets.UTF_8)) } catch (e: Exception) { null }
   }
 
-  /** Redraw every placed widget (when the app goes to the background). */
+  /** Today on this phone, "2026-11-30". */
+  fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+  /**
+   * Today's entry from the summary: the top one when it's today's, else the matching one in `days`. Null when
+   * the summary is older than all of them (the app hasn't opened for a week), so the widget asks to open it.
+   */
+  fun forToday(s: JSONObject?): JSONObject? {
+    if (s == null) return null
+    val t = today()
+    if (s.optString("day") == t) return s
+    val days = s.optJSONArray("days") ?: return null
+    for (i in 0 until days.length()) {
+      val d = days.optJSONObject(i) ?: continue
+      if (d.optString("day") == t) return d
+    }
+    return null
+  }
+
+  /** Redraw every placed widget (when the app goes to the background, and at midnight). */
   fun refreshAll(ctx: Context) {
     val mgr = AppWidgetManager.getInstance(ctx)
     for (cls in PROVIDERS) {
@@ -63,6 +90,31 @@ internal object PlanWidgets {
         putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
       })
     }
+  }
+
+  /**
+   * Ask Android to wake DayChange just after the next midnight. A plain RTC alarm: it doesn't wake a sleeping
+   * phone, it fires the next time the phone is awake anyway (usually when the screen comes on), so it costs no
+   * battery and needs no exact-alarm permission. Setting it again replaces the old one.
+   */
+  fun scheduleMidnight(ctx: Context) {
+    val am = ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+    val next = Calendar.getInstance().apply {
+      add(Calendar.DAY_OF_YEAR, 1)
+      set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 5); set(Calendar.MILLISECOND, 0)
+    }
+    am.set(AlarmManager.RTC, next.timeInMillis, midnightIntent(ctx))
+  }
+
+  /** No widgets left on the home screen: no need for the alarm. */
+  fun cancelMidnight(ctx: Context) {
+    if (PROVIDERS.any { AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, it)).isNotEmpty() }) return
+    (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.cancel(midnightIntent(ctx))
+  }
+
+  private fun midnightIntent(ctx: Context): PendingIntent {
+    val i = Intent(ctx, DayChange::class.java).apply { action = DayChange.MIDNIGHT }
+    return PendingIntent.getBroadcast(ctx, 7001, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 
   fun openApp(ctx: Context, code: Int): PendingIntent {
@@ -174,22 +226,43 @@ internal object PlanWidgets {
   }
 }
 
+/**
+ * A new day (the midnight alarm), the clock or time zone changed, the phone restarted or the app was updated:
+ * redraw the widgets for the day it is now, and set the next midnight alarm.
+ */
+class DayChange : BroadcastReceiver() {
+  companion object { const val MIDNIGHT = "com.novuchuu.fuwaplan.MIDNIGHT" }
+
+  override fun onReceive(ctx: Context, intent: Intent) {
+    when (intent.action) {
+      MIDNIGHT, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+        try { PlanWidgets.refreshAll(ctx) } catch (_: Exception) {}
+        try { PlanWidgets.scheduleMidnight(ctx) } catch (_: Exception) {}
+      }
+    }
+  }
+}
+
 /** Today: the day bar, free time, and what's next today. */
 class TodayWidget : AppWidgetProvider() {
   override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
     for (id in ids) draw(ctx, mgr, id)
+    try { PlanWidgets.scheduleMidnight(ctx) } catch (_: Exception) {}
   }
+
+  override fun onDisabled(ctx: Context) = PlanWidgets.cancelMidnight(ctx)
 
   override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, opts: Bundle) = draw(ctx, mgr, id)
 
   private fun draw(ctx: Context, mgr: AppWidgetManager, id: Int) {
     val (w, h, d) = PlanWidgets.sizeOf(ctx, mgr.getAppWidgetOptions(id), 250, 120)
     val (bmp, c) = PlanWidgets.card(w, h, d)
-    val s = PlanWidgets.read(ctx)
+    val all = PlanWidgets.read(ctx)
+    val s = PlanWidgets.forToday(all)
     val pad = 14 * d
     val inner = w - 2 * pad
     if (s == null) {
-      c.drawText("Open Fuwa Plan once", pad, pad + 16 * d, PlanWidgets.text(d, 14f, PlanWidgets.SOFT, true))
+      c.drawText(if (all == null) "Open Fuwa Plan once" else "Open Fuwa Plan to see today", pad, pad + 16 * d, PlanWidgets.text(d, 14f, PlanWidgets.SOFT, true))
     } else {
       val head = PlanWidgets.text(d, 12f, PlanWidgets.ROSE, true)
       c.drawText(s.optString("head"), pad, pad + 12 * d, head)
@@ -197,7 +270,7 @@ class TodayWidget : AppWidgetProvider() {
       val ft = s.optString("free")
       c.drawText(ft, w - pad - free.measureText(ft), pad + 12 * d, free)
       val barY = pad + 36 * d
-      PlanWidgets.bar(c, pad, barY, inner, d, s, PlanWidgets.nowPos(s.optInt("from", 6), s.optInt("to", 24)))
+      PlanWidgets.bar(c, pad, barY, inner, d, s, PlanWidgets.nowPos(all!!.optInt("from", 6), all.optInt("to", 24)))
       var y = barY + 44 * d
       val next = s.optJSONArray("next") ?: JSONArray()
       val tp = PlanWidgets.text(d, 11f, PlanWidgets.FAINT, true)
@@ -225,6 +298,27 @@ class TodayWidget : AppWidgetProvider() {
 class DueWidget : AppWidgetProvider() {
   override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
     for (id in ids) draw(ctx, mgr, id)
+    try { PlanWidgets.scheduleMidnight(ctx) } catch (_: Exception) {}
+  }
+
+  override fun onDisabled(ctx: Context) = PlanWidgets.cancelMidnight(ctx)
+
+  /** Today's due list, with anything whose time has passed since the app wrote it marked overdue. */
+  private fun dueNow(s: JSONObject?): Pair<JSONArray, Int> {
+    val src = s?.optJSONArray("due") ?: return JSONArray() to 0
+    val now = System.currentTimeMillis()
+    val out = JSONArray()
+    var over = 0
+    for (i in 0 until src.length()) {
+      val n = src.optJSONObject(i) ?: continue
+      if (!n.optBoolean("over") && n.optLong("ts", Long.MAX_VALUE) < now) {
+        n.put("over", true)
+        n.put("left", "overdue")
+      }
+      if (n.optBoolean("over")) over++
+      out.put(n)
+    }
+    return out to over
   }
 
   override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, opts: Bundle) = draw(ctx, mgr, id)
@@ -232,21 +326,21 @@ class DueWidget : AppWidgetProvider() {
   private fun draw(ctx: Context, mgr: AppWidgetManager, id: Int) {
     val (w, h, d) = PlanWidgets.sizeOf(ctx, mgr.getAppWidgetOptions(id), 120, 120)
     val (bmp, c) = PlanWidgets.card(w, h, d)
-    val s = PlanWidgets.read(ctx)
+    val all = PlanWidgets.read(ctx)
+    val s = PlanWidgets.forToday(all)
     val pad = 14 * d
     val inner = w - 2 * pad
-    val due = s?.optJSONArray("due") ?: JSONArray()
+    val (due, over) = dueNow(s)
     val small = h < 150 * d && w < 200 * d
     val label = PlanWidgets.text(d, 10f, PlanWidgets.SOFT, true).apply { letterSpacing = 0.08f }
     c.drawText("DUE NEXT", pad, pad + 10 * d, label)
-    val over = s?.optInt("overdue", 0) ?: 0
     if (over > 0) {
       val op = PlanWidgets.text(d, 10f, PlanWidgets.RED, true).apply { letterSpacing = 0.08f }
       val t = "$over OVERDUE"
       if (!small) c.drawText(t, w - pad - op.measureText(t), pad + 10 * d, op)
     }
     if (s == null || due.length() == 0) {
-      c.drawText(if (s == null) "Open Fuwa Plan once" else "Nothing due. Nice.", pad, pad + 36 * d, PlanWidgets.text(d, 14f, PlanWidgets.SOFT, true))
+      c.drawText(if (all == null) "Open Fuwa Plan once" else if (s == null) "Open Fuwa Plan" else "Nothing due. Nice.", pad, pad + 36 * d, PlanWidgets.text(d, 14f, PlanWidgets.SOFT, true))
     } else if (small) {
       /* Small: the next one, big. */
       val n = due.optJSONObject(0)!!
