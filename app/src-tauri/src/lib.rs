@@ -6,7 +6,6 @@ use tauri::Manager;
 mod files;
 mod pc;
 mod sync;
-mod update;
 
 /// The shape of the synced data (src/lib/plan.ts). Bump it whenever that changes: devices only sync with the
 /// same format, because an older app would drop what it doesn't know about and the result is saved on both.
@@ -43,14 +42,14 @@ fn save_widget(app: tauri::AppHandle, data: String) -> Result<(), String> {
 
 /// Whether this copy can update itself from the project folder on this PC, and whether there is anything new.
 #[tauri::command]
-fn update_info() -> update::UpdateInfo {
-    update::info()
+fn update_info() -> fuwa_core::update::UpdateInfo {
+    fuwa_core::update::info()
 }
 
 /// Open the updater window and close the app so it can be replaced.
 #[tauri::command]
 fn update_start(app: tauri::AppHandle) -> bool {
-    let started = update::start();
+    let started = fuwa_core::update::start();
     if started {
         app.exit(0);
     }
@@ -100,6 +99,9 @@ pub fn run() {
         tcp_port: 47323,
         discovery_port: 47324,
     });
+    fuwa_core::update::set_root(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().and_then(|p| p.parent()).expect("app/src-tauri"),
+    );
     let builder = tauri::Builder::default();
     // On the PC a second start brings the open window forward instead of opening a second copy.
     #[cfg(desktop)]
