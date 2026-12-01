@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (1 December 2026)
+- Every device running Plan must update before sync works again. The synced data is format 2 now, because the
+  new reminders and one-moment events are part of it. Until the other device updates, a card at the top names
+  the one that is behind.
 - The home-screen widgets move on to the new day at midnight by themselves. Before, Today still showed
   yesterday until the app was opened. The app now leaves the widgets the next week ahead, a quiet alarm redraws
   them just after midnight (also after a restart, an update, or a clock or time-zone change), and Due next turns
@@ -9,10 +12,10 @@
   round saved, and the save started the next round). Now they're set once after each change.
 - Fixed: a reminder "1 month before" something on the 29th–31st went off in the wrong month (Mar 31 → Mar 3).
   It now goes off on the shorter month's last day (Feb 28).
-- Holding an item on Android now opens its quick actions (needs fuwa-core with the hold fix). Before, the phone's
-  own long-press cancelled the hold, or closed the menu the moment it opened.
-- Categories: "Month" is now **4 weeks**, looking ahead from today (Nov 27 – Dec 24) instead of covering the
-  calendar month. The arrows step 4 weeks at a time.
+- Holding an item on Android now opens its quick actions. Before, the phone's own long-press cancelled the
+  hold, or closed the menu the moment it opened.
+- Categories: "Month" is now **4 weeks**, looking ahead from today instead of covering the calendar month.
+  The arrows step 4 weeks at a time.
 - Start & end items can remind you while they run: Remind me → **While it runs**, pick the weekdays, every week
   or every 2 weeks, and a time ("Every Tue at 9:00 AM"). It goes off on those days until the item ends.
 - Categories with the same name become one (every install made its own Walmart, School…, so pairing devices
@@ -21,14 +24,10 @@
 - Events can be one moment, like a release date: under the day, switch **From – to** to **At** and pick one
   time. It shows as a slim row (tap **Star** to give it a star; off by default) and a small star on the tip of a short stem on the day bar (the stem
   runs to the bottom of the bar like the flags'), takes up no free time, and sits inside a shift it happens during.
-- Sync format 2 (the new reminders and one-moment events are part of the synced data): devices sync again once all have this version;
-  until then the update card says which one is behind.
-
-## 0.1.1 (27 November 2026)
-- A small card under the top bar when this device or a paired one is out of date ("Desk PC has a newer version
-  0.1.2" with Update and Later, or "Pixel 8 has an older version" with OK), the same as Fuwa Focus and Fuwa Note.
-  On the PC it also shows when the project folder has a newer Fuwa Plan ready to install. From fuwa-core's
-  `ui/UpdateBanner.svelte`.
+- A small card under the top bar when this device or a paired one is out of date ("Desk PC has a newer version"
+  with Update and Later, or "Pixel 8 has an older version" with OK). On the PC it also shows when the project
+  folder has a newer Fuwa Plan ready to install.
+- Updating this PC and building a release now follow the same steps as the other Fuwa apps.
 
 ## 0.1.0 (27 November 2026)
 First build.
