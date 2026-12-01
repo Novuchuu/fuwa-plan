@@ -37,8 +37,9 @@ async function reschedule(): Promise<void> {
       if (await scheduleNotification(id, f.at, f.title, f.body)) ids.push(id);
     }
   }
-  /* Save only when the list changed: saving tells every listener, including the one that called this, so saving
-     every time would reschedule again 1.5 s later, forever, while the app is open. */
+  /* Save only when the list changed: saving tells every listener (this one, and the widget writer), so saving
+     every time would reschedule again 1.5 s later, forever, while the app is open. A new day does not save:
+     the clock only moves `ui.today`, and the widget's midnight redraw only rereads the file it already has. */
   if (ids.length !== P.device.scheduled.length || ids.some((x, i) => x !== P.device.scheduled[i])) {
     P.device.scheduled = ids;
     save();

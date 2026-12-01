@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { widgetSummary, WIDGET_BYTES, WIDGET_DAYS } from './widgetDays';
 import { DEFAULT_SETTINGS, type Item } from './plan';
-import { at } from './days';
+import { at, fireAt } from './days';
 
 const S = DEFAULT_SETTINGS;
 const tones = () => ({ color: '#9bb9ce', ink: '#3b3744' });
@@ -43,5 +43,14 @@ describe('the widget summary', () => {
     expect(JSON.stringify(big).length).toBeLessThanOrEqual(WIDGET_BYTES);
     expect(big.day).toBe('2026-11-30');
     expect(big.days.length).toBeLessThan(WIDGET_DAYS - 1);
+  });
+  it('already holds tomorrow at 23:50, and does not move a month reminder', () => {
+    const late = at('2027-02-27', '23:50');
+    const rent = mk({ kind: 'due', day: '2027-03-31', at: '23:59', title: 'Rent', rem: [{ n: 1, unit: 'months', at: '09:00' }] });
+    const night = widgetSummary([rent], S, '2027-02-27', late, tones);
+    expect(night.day).toBe('2027-02-27');
+    expect(night.days[0].day).toBe('2027-02-28');
+    /* The widget file is only a picture. "1 month before" Mar 31 still falls on Feb 28, not Mar 3. */
+    expect(fireAt(rent, { n: 1, unit: 'months', at: '09:00' })).toBe(new Date(2027, 1, 28, 9, 0).getTime());
   });
 });
