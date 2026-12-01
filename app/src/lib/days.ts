@@ -2,7 +2,7 @@
  * What each screen shows, worked out from the data. Nothing here changes anything; it's all plain functions, so
  * it's easy to test (days.test.ts).
  */
-import { addDays, dateOf, daysBetween, minutesOf, weekStartOf, dayOf, monthShort, dateNum, type Day } from '@fuwa/core/dates';
+import { addDays, addMonths, dateOf, daysBetween, minutesOf, weekStartOf, dayOf, monthShort, dateNum, type Day } from '@fuwa/core/dates';
 import type { Item, PlanData, Settings, Reminder, Repeat, Category } from './plan';
 
 /* ---------- moments ---------- */
@@ -351,10 +351,9 @@ export function fireAt(it: Item, r: Reminder): number {
   const base = startOf(it);
   if (r.unit === 'minutes') return base - r.n * 60_000;
   if (r.unit === 'hours') return base - r.n * 3_600_000;
-  const d = dateOf(dayOf(base));
-  if (r.unit === 'days') d.setDate(d.getDate() - r.n);
-  else if (r.unit === 'weeks') d.setDate(d.getDate() - r.n * 7);
-  else d.setMonth(d.getMonth() - r.n);
+  const day = dayOf(base);
+  /* addMonths stops at the month's last day: "1 month before" Mar 31 is Feb 28, not Mar 3. */
+  const d = dateOf(r.unit === 'months' ? addMonths(day, -r.n) : addDays(day, -(r.unit === 'weeks' ? r.n * 7 : r.n)));
   d.setMinutes(minutesOf(r.at ?? '09:00'));
   return d.getTime();
 }

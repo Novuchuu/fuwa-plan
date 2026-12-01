@@ -37,8 +37,12 @@ async function reschedule(): Promise<void> {
       if (await scheduleNotification(id, f.at, f.title, f.body)) ids.push(id);
     }
   }
-  P.device.scheduled = ids;
-  save();
+  /* Save only when the list changed: saving tells every listener, including the one that called this, so saving
+     every time would reschedule again 1.5 s later, forever, while the app is open. */
+  if (ids.length !== P.device.scheduled.length || ids.some((x, i) => x !== P.device.scheduled[i])) {
+    P.device.scheduled = ids;
+    save();
+  }
 }
 
 /** Desktop: post reminders whose time has come while the app is open. Returns a function that stops. */

@@ -111,6 +111,11 @@ describe('reminders', () => {
     const ev = mk({ kind: 'event', day: '2026-11-28', start: '13:00', end: '22:00' });
     expect(fireAt(ev, { n: 2, unit: 'hours' })).toBe(new Date(2026, 10, 28, 11, 0).getTime());
   });
+  it('a month before the 31st goes off on the last day of the shorter month', () => {
+    const due = mk({ kind: 'due', day: '2027-03-31', at: '23:59' });
+    expect(fireAt(due, { n: 1, unit: 'months', at: '09:00' })).toBe(new Date(2027, 1, 28, 9, 0).getTime());
+    expect(fireAt(mk({ kind: 'due', day: '2026-12-15', at: '23:59' }), { n: 2, unit: 'weeks' })).toBe(new Date(2026, 11, 1, 9, 0).getTime());
+  });
   it('waits out quiet hours', () => {
     expect(outOfQuiet(new Date(2026, 10, 27, 23, 30).getTime(), S)).toBe(new Date(2026, 10, 28, 8, 0).getTime());
     expect(outOfQuiet(new Date(2026, 10, 27, 12, 0).getTime(), S)).toBe(new Date(2026, 10, 27, 12, 0).getTime());
