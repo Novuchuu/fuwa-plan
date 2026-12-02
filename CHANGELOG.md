@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2 (2 December 2026)
+- Fixed: the app opens again on Android. 0.1.1 closed itself the moment it was launched.
+
 ## 0.1.1 (1 December 2026)
 - Every device running Plan must update before sync works again. The synced data is format 2 now, because the
   new reminders and one-moment events are part of it. Until the other device updates, a card at the top names
