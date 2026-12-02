@@ -11,6 +11,12 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.1.2',
+    items: [
+      { icon: '🩹', title: 'Opens again', text: 'Fuwa Plan no longer closes the moment it launches on Android.' }
+    ]
+  },
+  {
     v: '0.1.1',
     items: [
       { icon: '🌙', title: 'Midnight', text: 'Today and Due next move on at midnight, even if you have not opened the app.' },
