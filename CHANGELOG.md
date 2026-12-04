@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Every device running Plan must update before sync works again. The synced data is format 3 now (it was 2),
+  because an event can have a location. Until the other device updates, they cannot sync.
+
 ## 0.1.2 (2 December 2026)
 - Fixed: the app opens again on Android. 0.1.1 closed itself the moment it was launched.
 
