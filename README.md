@@ -23,4 +23,18 @@ npm run verify       # types, tests, build
 npm run tauri dev    # the desktop app
 ```
 
-See HANDOFF.md for how it's put together and RELEASING.md for making a release.
+## How it's put together
+
+- `app/src/lib/plan.ts`: the data (items: event / due / span; categories; settings) and the checks anything from
+  outside goes through.
+- `app/src/lib/days.ts`: everything the screens show, worked out from the data (tested in `days.test.ts`).
+- `app/src/lib/store.svelte.ts`: the live data `P`, saving, every change, backups and sync.
+- `app/src/lib/nav.svelte.ts`: which screen/sheet is open, quick actions, Undo.
+- `app/src/lib/reminders.ts`: phone reminders are handed to Android ahead of time; the desktop posts them while open.
+- `app/src/lib/ui/`: one file per piece of screen.
+- `app/src-tauri/src/lib.rs`: thin commands over the fuwa-core crate. Sync uses ports 47323/47324 and the
+  `fuwaplan://pair` link, so it never mixes with Fuwa Focus or Fuwa Note.
+- Android: `app/src-tauri/gen/android` (package `com.novuchuu.fuwaplan`), from Fuwa Focus's, without its widgets.
+  `AppLinks.kt` opens the other Fuwa apps.
+
+See RELEASING.md for making a release.
