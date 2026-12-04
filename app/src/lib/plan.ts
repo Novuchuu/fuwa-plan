@@ -46,6 +46,8 @@ export interface Item {
   start?: string;
   /** event: end (missing = one moment, at `start`); span: end time (missing = end of day). */
   end?: string;
+  /** event: where it is. Plain text the user typed. Left off when empty. */
+  location?: string;
   /** A moment shown with a star in its row (off unless picked). */
   star?: true;
   /** span: the day it ends (same as `day` for one day). */
@@ -210,6 +212,8 @@ function cleanItem(x: unknown): Item | null {
     out.start = isHm(o.start) ? o.start : '09:00';
     if (isHm(o.end)) out.end = o.end;
     else if (o.star === true) out.star = true;
+    const location = str(o.location, 200).trim();
+    if (location) out.location = location;
   } else if (kind === 'due') {
     out.at = isHm(o.at) ? o.at : '23:59';
     if (typeof o.done === 'number' && o.done > 0) out.done = o.done;

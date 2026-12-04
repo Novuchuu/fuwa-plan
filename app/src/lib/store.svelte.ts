@@ -120,7 +120,7 @@ function daysApart(a: Day, b: Day): number {
 }
 
 /** The fields a change can carry to every copy (never the day). */
-const SHARED: (keyof Item)[] = ['title', 'cat', 'note', 'start', 'end', 'star', 'at', 'rem', 'kind'];
+const SHARED: (keyof Item)[] = ['title', 'cat', 'note', 'location', 'start', 'end', 'star', 'at', 'rem', 'kind'];
 
 /** Change one item; with `all`, the shared fields go to every copy in its group too. */
 export function updateItem(id: string, nextLive: Item, all = false): void {

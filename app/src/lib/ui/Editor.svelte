@@ -20,9 +20,9 @@
   import Sparkle from './Sparkle.svelte';
 
   /*
-   * New and Edit: a page of its own. Name, category, kind (new only), when, copies on more days (events and
-   * things due), reminders, a note, and how it will look. Saving a change to something that has copies asks
-   * whether it's for just this one or all of them.
+   * New and Edit: a page of its own. Name, category, kind (new only), when, an optional location (events),
+   * copies on more days (events and things due), reminders, a note, and how it will look. Saving a change to
+   * something that has copies asks whether it's for just this one or all of them.
    */
   let { open }: { open: EditorOpen } = $props();
 
@@ -34,6 +34,7 @@
   let title = $state(editing?.title ?? '');
   let cat = $state(firstCat);
   let note = $state(editing?.note ?? '');
+  let location = $state(editing?.location ?? '');
   let day = $state<Day>(editing?.day ?? untrack(() => open.day));
   let start = $state(editing?.start ?? '');
   let end = $state(editing?.end ?? '');
@@ -120,6 +121,8 @@
       d.start = start || '09:00';
       if (!atOnce) d.end = end || '10:00';
       else if (star) d.star = true;
+      const where = location.trim();
+      if (where) d.location = where;
     } else if (kind === 'due') d.at = dueAt || '23:59';
     else {
       if (start) d.start = start;
@@ -143,6 +146,7 @@
     if (d.title !== editing.title) return `Name "${editing.title}" → "${d.title}".`;
     if (d.cat !== editing.cat) return `Category ${catOf(editing.cat).name} → ${catOf(d.cat).name}.`;
     if (!!d.star !== !!editing.star) return d.star ? 'Star added.' : 'Star taken off.';
+    if ((d.location ?? '') !== (editing.location ?? '')) return 'The location changed.';
     if (d.note !== editing.note) return 'The note changed.';
     if (JSON.stringify(d.rem) !== JSON.stringify(editing.rem) || JSON.stringify(d.every ?? []) !== JSON.stringify(editing.every ?? [])) return 'The reminders changed.';
     return '';
@@ -150,7 +154,7 @@
   const sharedChanged = () => {
     if (!editing) return false;
     const d = draft();
-    return (['title', 'cat', 'note', 'start', 'end', 'star', 'at', 'kind'] as const).some((k) => (d[k] ?? '') !== (editing[k] ?? '')) || JSON.stringify(d.rem) !== JSON.stringify(editing.rem);
+    return (['title', 'cat', 'note', 'location', 'start', 'end', 'star', 'at', 'kind'] as const).some((k) => (d[k] ?? '') !== (editing[k] ?? '')) || JSON.stringify(d.rem) !== JSON.stringify(editing.rem);
   };
 
   function close() {
@@ -228,6 +232,8 @@
       {/if}
     </div>
     {#if usualFilled && !timesTouched && !atOnce}<p class="hint" style:color={t.ink}>{catOf(cat).name}'s usual time, filled in for you</p>{/if}
+    <div class="label">LOCATION</div>
+    <input class="loc" placeholder="Add a location…" maxlength="200" bind:value={location} aria-label="Location" />
   {:else if kind === 'due'}
     <div class="label">DUE</div>
     <div class="pair">
@@ -358,6 +364,8 @@
   .save:disabled { opacity: 0.45; }
   .title { height: 52px; border: 0; border-radius: 14px; background: var(--card); padding: 0 14px; font-size: 20px; font-weight: 700; }
   .title::placeholder { color: var(--fainter); }
+  .loc { height: 46px; border: 0; border-radius: 14px; background: var(--card); padding: 0 14px; font-size: 15px; }
+  .loc::placeholder { color: var(--fainter); }
   .label { margin-top: 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid transparent; background: var(--card); font-size: 13px; }
