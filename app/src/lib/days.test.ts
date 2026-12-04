@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { dayView, indexDays, dueBox, running, catStats, fireAt, outOfQuiet, freeLabel, at, repeatFires, upcomingFires } from './days';
 import { repeatText } from './fmt';
-import { cleanData, joinSameCats, DEFAULT_SETTINGS, SYNC_SPEC, type Category, type Item } from './plan';
+import { cleanData, cleanSaved, joinSameCats, DEFAULT_SETTINGS, SYNC_SPEC, type Category, type Item } from './plan';
 import { merge3 } from '@fuwa/core/merge';
 
 const S = DEFAULT_SETTINGS;
@@ -119,6 +119,40 @@ describe('reminders', () => {
   it('waits out quiet hours', () => {
     expect(outOfQuiet(new Date(2026, 10, 27, 23, 30).getTime(), S)).toBe(new Date(2026, 10, 28, 8, 0).getTime());
     expect(outOfQuiet(new Date(2026, 10, 27, 12, 0).getTime(), S)).toBe(new Date(2026, 10, 27, 12, 0).getTime());
+  });
+});
+
+describe('location', () => {
+  const file = (data: ReturnType<typeof cleanData>) => JSON.parse(JSON.stringify({ v: 1, ...data, device: {} }));
+  it('saves and loads an event with a location, and one without', () => {
+    const located = cleanData({ items: [{ id: 'a', kind: 'event', day: '2026-12-04', title: 'Shift', location: ' Walmart #1234 ' }] });
+    expect(located.items[0].location).toBe('Walmart #1234');
+    expect(file(located).items[0].location).toBe('Walmart #1234');
+    expect(cleanSaved(file(located)).items[0].location).toBe('Walmart #1234');
+
+    const plain = cleanData({ items: [{ id: 'b', kind: 'event', day: '2026-12-04', title: 'Shift' }] });
+    expect(plain.items[0].location).toBeUndefined();
+    expect(file(plain).items[0].location).toBeUndefined();
+    const back = cleanSaved(file(plain));
+    expect(back.items[0].location).toBeUndefined();
+    expect(back.items[0].title).toBe('Shift');
+    expect(back.items[0].start).toBe('09:00');
+  });
+  it('drops a blank location, and one that is not on an event', () => {
+    const d = cleanData({ items: [
+      { id: 'a', kind: 'event', day: '2026-12-04', location: '   ' },
+      { id: 'c', kind: 'due', day: '2026-12-04', location: 'Room 204' }
+    ] });
+    expect(d.items.map((x) => x.location)).toEqual([undefined, undefined]);
+  });
+  it('syncs a location, and still syncs an event that has none', () => {
+    const item = mk({ id: 'a', kind: 'event', day: '2026-12-04', title: 'Shift', mod: 1 });
+    const base = { cats: [] as Category[], items: [item], settings: S };
+    const out = merge3(base, { ...base, items: [{ ...item, location: 'Room 204', mod: 2 }] }, { ...base, items: [{ ...item, title: 'Late', mod: 3 }] }, SYNC_SPEC);
+    expect(out.items[0]).toMatchObject({ location: 'Room 204', title: 'Late' });
+    const bare = merge3(base, base, { ...base, items: [{ ...item, note: 'hi', mod: 2 }] }, SYNC_SPEC);
+    expect(bare.items[0].location).toBeUndefined();
+    expect(bare.items[0].note).toBe('hi');
   });
 });
 

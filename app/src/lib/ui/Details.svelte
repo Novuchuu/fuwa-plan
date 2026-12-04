@@ -7,7 +7,7 @@
   import { openFocus, canOpenFocus } from '../apps';
   import Flower from './Flower.svelte';
 
-  /* An item's details: when, its other days, reminders, note and category. Mark done (things due), Edit, Delete. */
+  /* An item's details: when, location when set, its other days, reminders, note and category. Mark done (things due), Edit, Delete. */
   let { item }: { item: Item } = $props();
   const t = $derived(tonesOf(item.cat));
   const copies = $derived(groupOf(item).filter((x) => x.id !== item.id));
@@ -36,6 +36,7 @@
 {/if}
 
 <dl class="rows">
+  {#if item.location}<div class="r"><dt>Location</dt><dd class="place">{item.location}</dd></div>{/if}
   {#if copies.length}
     <div class="r"><dt>Also on</dt><dd class="days">{#each copies as c (c.id)}<span style:background={t.tint} style:color={t.ink}>{dateShort(c.day, ui.today)}</span>{/each}</dd></div>
   {/if}
@@ -65,6 +66,7 @@
   dt { width: 82px; flex-shrink: 0; font-size: 14px; color: var(--soft); }
   dd { margin: 0; flex: 1; font-size: 14px; font-weight: 700; }
   .note { font-weight: 500; white-space: pre-wrap; }
+  .place { overflow-wrap: anywhere; }
   .days { display: flex; flex-wrap: wrap; gap: 4px; }
   .days span { padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; }
   .cat { display: flex; align-items: center; gap: 8px; }
