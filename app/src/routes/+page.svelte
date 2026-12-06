@@ -6,7 +6,7 @@
   import PairAsk from '@fuwa/core/ui/PairAsk.svelte';
   import SyncToast from '@fuwa/core/ui/SyncToast.svelte';
   import UpdateBanner from '@fuwa/core/ui/UpdateBanner.svelte';
-  import { appDrawn, inApp, takePairLink } from '@fuwa/core/native';
+  import { appDrawn, takePairLink } from '@fuwa/core/native';
   import { P, S, ui, load, save, startClock, saver, itemOf, groupOf, catOf } from '$lib/store.svelte';
   import { indexDays, dayView } from '$lib/days';
   import { nav, removeIds } from '$lib/nav.svelte';
@@ -61,10 +61,6 @@
           }
         }
       };
-      if (inApp()) {
-        const { invoke } = await import('@tauri-apps/api/core');
-        if (await invoke<boolean>('sync_take_wake').catch(() => false)) await quiet();
-      }
       const onDue = () => void quiet();
       window.addEventListener('fuwa-background-due', onDue);
       stops.push(() => window.removeEventListener('fuwa-background-due', onDue));

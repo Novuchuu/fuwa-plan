@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.1 (6 December 2026)
+
+First published release since 0.1.2. It includes the calendar work, the hello screen, and the quieter sync from the versions in between.
+
+- An update is checked before it is kept. A release you download, or an installer copied from your phone, has to match SHA256SUMS.txt, and that file has to carry the Fuwa signature. A signature from any other key is refused. The installer does not open until you ask.
+- On Windows the installer includes a small helper that can sync while Fuwa Plan is closed. It stays off until you turn on background sync. It only talks to devices you already paired, on your own network, or to an encrypted folder you turned on. There is no notification, and nothing is uploaded. The Sync page keeps a short note for each try.
+- A change on one device stays, even when another device edited the same plan. Every device running Plan needs this update before they can sync again.
+- Background sync and away-from-home stay off until you turn them on.
+- Settings can turn on a local helper for an AI app on this computer. It stays off, and it only listens on this computer.
+- Fuwa Plan can be the app you pick for "Add to calendar", and it opens calendar files. Opening one shows what would be added. Importing the same event again updates it. A webcal link is downloaded only when you tap Download once. Plan does not subscribe, and it does not check the link again.
+- Settings can also save a spreadsheet or the items as JSON, for the days and kinds you pick. Still on this device.
+- A new install opens with a short hello. Seven example categories are ready. Keep them, or start empty.
+- Focus on this, on a due item, opens Fuwa Focus with that item's name. If Fuwa Focus is not installed, Plan says so.
+- An event can have a location.
+
+## 0.4.0
+- A change on one device stays, even when another device edited the same plan. The synced data is format 4 (a version per field, and a delete that stays deleted).
+- Background sync and away-from-home stay off until you turn them on. No notification.
+- Settings can turn on a local helper for an AI app. It stays off, and it only listens on this computer.
+
 ## 0.3.0 (6 December 2026)
 - Fuwa Plan can be the app you pick for "Add to calendar", and it opens .ics files. On Windows the installer registers .ics and text/calendar, and webcal links. On Android it opens calendar files and the add-to-calendar intent.
 - Opening one shows what would be added, a category to put it in, and Add or Cancel. A file with several events is a short list, with select all. Importing the same event again updates it instead of adding a copy.

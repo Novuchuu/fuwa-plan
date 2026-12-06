@@ -11,6 +11,20 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.4.1',
+    items: [
+      { icon: '📅', title: 'Add to calendar', text: 'Open a calendar file, or pick Fuwa Plan when something says add to calendar.' },
+      { icon: '↗', title: 'Take a copy with you', text: 'Export can save a calendar file, a spreadsheet, or the items as JSON. It stays on this device.' },
+      { icon: '🌸', title: 'Hello', text: 'A new install says hello, and the example categories can stay or go.' },
+      { icon: '✦', title: 'Focus on this', text: 'A due item can open Fuwa Focus with its name already filled in.' },
+      { icon: '📍', title: 'A place', text: 'An event can have a location.' },
+      { icon: '↻', title: 'Every edit is kept', text: 'A change on one device stays, even when another device edited the same plan. Update every device before they sync again.' },
+      { icon: '🔒', title: 'Quiet sync', text: 'Background sync stays off until you turn it on. On Windows it can run while Plan is closed. No notification.' },
+      { icon: '✓', title: 'A checked update', text: 'An update from your phone, or a release you download, is checked before it opens.' },
+      { icon: '✦', title: 'On this computer', text: 'Settings can turn on a local helper for an AI app. It stays off, and it only listens here.' }
+    ]
+  },
+  {
     v: '0.4.0',
     items: [
       { icon: '↻', title: 'Every edit is kept', text: 'A change on one device stays, even when another device edited the same plan.' },
