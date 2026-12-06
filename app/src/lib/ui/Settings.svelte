@@ -3,9 +3,11 @@
   import SyncPage from '@fuwa/core/ui/SyncPage.svelte';
   import { onMount } from 'svelte';
   import { allowNotifications, saveFile, onDesktopApp, openBackups, updateInfo, updateStart, type UpdateInfo } from '@fuwa/core/native';
-  import { clock, today } from '@fuwa/core/dates';
+  import { addDays, clock, isDay, today } from '@fuwa/core/dates';
   import type { Reminder } from '../plan';
-  import { P, S, setSettings, backupText, readBackup, restore, updateCat, save, saver, tonesOf } from '../store.svelte';
+  import { P, S, ui, setSettings, backupText, readBackup, restore, updateCat, save, saver, tonesOf } from '../store.svelte';
+  import { calendarIcs } from '../ics';
+  import { shareCalendar } from '../share';
   import { reminderText } from '../fmt';
   import { toast } from '../nav.svelte';
   import { OTHER_APPS } from '../apps';
@@ -13,7 +15,7 @@
   import Icon from './Icon.svelte';
 
   /* Settings: sync, reminders, the day bar, your data, and about. Each row opens a small sheet. */
-  type Open = '' | 'sync' | 'notify' | 'newRem' | 'quiet' | 'bar' | 'week' | 'restore' | 'archived' | 'apps' | 'update';
+  type Open = '' | 'sync' | 'notify' | 'newRem' | 'quiet' | 'bar' | 'week' | 'restore' | 'archived' | 'apps' | 'update' | 'export';
   let open = $state<Open>('');
   const close = () => (open = '');
 
@@ -70,6 +72,49 @@
 
   const REMS: (Reminder | null)[] = [null, { n: 1, unit: 'hours' }, { n: 1, unit: 'days', at: '09:00' }, { n: 2, unit: 'days', at: '09:00' }, { n: 1, unit: 'weeks', at: '09:00' }];
   const same = (a: Reminder | null, b: Reminder | null) => JSON.stringify(a) === JSON.stringify(b);
+
+  /* A local .ics of the days and kinds picked here. The file never leaves this device except through the share sheet the person opens. */
+  let icsFrom = $state('');
+  let icsTo = $state('');
+  let icsEvents = $state(true);
+  let icsDue = $state(true);
+  let icsSpans = $state(true);
+  let icsMsg = $state('');
+  function openExport() {
+    icsFrom = ui.today;
+    icsTo = addDays(ui.today, 365);
+    icsEvents = true;
+    icsDue = true;
+    icsSpans = true;
+    icsMsg = '';
+    open = 'export';
+  }
+  async function runExport() {
+    icsMsg = '';
+    if (!isDay(icsFrom) || !isDay(icsTo)) {
+      icsMsg = 'Pick the days.';
+      return;
+    }
+    if (!icsEvents && !icsDue && !icsSpans) {
+      icsMsg = 'Pick at least one kind.';
+      return;
+    }
+    const from = icsFrom <= icsTo ? icsFrom : icsTo;
+    const to = icsFrom <= icsTo ? icsTo : icsFrom;
+    const text = calendarIcs({ cats: P.cats, items: P.items }, { from, to, events: icsEvents, dues: icsDue, spans: icsSpans });
+    if (!text.includes('BEGIN:VEVENT')) {
+      icsMsg = 'Nothing in those days.';
+      return;
+    }
+    const how = await shareCalendar(`Fuwa Plan ${from}.ics`, text);
+    if (how === 'cancelled') return;
+    if (how === 'failed') {
+      icsMsg = "Couldn't export the calendar.";
+      return;
+    }
+    icsMsg = how === 'shared' ? 'The share sheet is open.' : 'Saved.';
+    toast(icsMsg);
+  }
 </script>
 
 {#snippet row(label: string, value: string, what: Open | (() => void))}
@@ -95,6 +140,7 @@
   <h2>DATA</h2>
   <div class="group">
     {@render row('Back up now', `Last: ${lastBackup}`, backupNow)}
+    {@render row('Export calendar', '.ics', openExport)}
     {@render row('Restore from a file', '', 'restore')}
     {@render row('Archived categories', String(archived.length), 'archived')}
   </div>
@@ -152,6 +198,18 @@
     <button type="button" class:on={P.settings.weekStart === 0} onclick={() => { setSettings({ weekStart: 0 }); close(); }}>Sunday</button>
     <button type="button" class:on={P.settings.weekStart === 1} onclick={() => { setSettings({ weekStart: 1 }); close(); }}>Monday</button>
   </div>
+</Sheet>
+
+<Sheet open={open === 'export'} onclose={() => { close(); icsMsg = ''; }} label="Export calendar">
+  <b class="st">Export calendar</b>
+  <p class="note">An .ics file other calendars can open. It stays on this device. On a computer you choose where to save it. On a phone it opens the share sheet.</p>
+  <label class="ics-when"><span>From</span><input type="date" bind:value={icsFrom} /></label>
+  <label class="ics-when"><span>To</span><input type="date" bind:value={icsTo} /></label>
+  <label class="tg"><span>Events<small>Shifts, classes, one moment</small></span><input type="checkbox" bind:checked={icsEvents} /></label>
+  <label class="tg"><span>Due<small>All day, or at the time it's due</small></span><input type="checkbox" bind:checked={icsDue} /></label>
+  <label class="tg"><span>Start & end<small>Including ones that run for days</small></span><input type="checkbox" bind:checked={icsSpans} /></label>
+  <button type="button" class="btn dark" onclick={runExport}>Export</button>
+  {#if icsMsg}<p class="note" role="status">{icsMsg}</p>{/if}
 </Sheet>
 
 <Sheet open={open === 'restore'} onclose={() => { close(); pending = null; restoreMsg = ''; }} label="Restore from a file">
@@ -219,6 +277,9 @@
   .opts button.on { background: var(--accent); color: var(--accent-ink); }
   .label { margin: 6px 0; }
   .times { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--soft); }
+  .ics-when { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ics-when span { width: 42px; flex-shrink: 0; font-size: 14px; font-weight: 700; color: var(--soft); }
+  .ics-when input { flex: 1; min-width: 0; height: 46px; border: 0; border-radius: 14px; background: var(--bg); padding: 0 12px; font-size: 15px; font-weight: 700; color: var(--ink); }
   .times :global(.chip.big) { background: var(--bg); }
   .btns { display: flex; gap: 8px; }
   .btn { flex: 1; height: 48px; border: 0; border-radius: 14px; background: var(--bg); font-size: 15px; font-weight: 700; display: grid; place-items: center; width: 100%; margin-bottom: 8px; }

@@ -4,7 +4,7 @@
   import { P, ui, catOf, tonesOf, groupOf } from '../store.svelte';
   import { nav, openEditor, markDone, remove } from '../nav.svelte';
   import { whenText, eventHours, reminderText, repeatText, dateShort } from '../fmt';
-  import { openFocus, canOpenFocus } from '../apps';
+  import { openFocus } from '../apps';
   import Flower from './Flower.svelte';
 
   /* An item's details: when, location when set, its other days, reminders, note and category. Mark done (things due), Edit, Delete. */
@@ -13,6 +13,13 @@
   const copies = $derived(groupOf(item).filter((x) => x.id !== item.id));
   const corner = $derived(item.kind === 'event' ? eventHours(item) : item.kind === 'due' && !item.done ? leftLabel(item, ui.today, ui.now) : '');
   const rems = $derived([...(item.every ?? []).map((r) => repeatText(r, P.settings.weekStart)), ...item.rem.map(reminderText)]);
+  let focusNote = $state('');
+
+  async function focusThis() {
+    focusNote = '';
+    const opened = await openFocus(item.title);
+    if (!opened) focusNote = "Fuwa Focus isn't on this device. You can add it whenever you like.";
+  }
 </script>
 
 <div class="head">
@@ -30,9 +37,8 @@
   {:else}
     <button type="button" class="big" style:background={t.color} onclick={() => { markDone(item); nav.detail = ''; }}><span class="circle"></span>Mark done</button>
   {/if}
-  {#if canOpenFocus()}
-    <button type="button" class="big light" onclick={() => openFocus(item.title)}><Flower size={18} ring={false} /> Focus on this in Fuwa Focus</button>
-  {/if}
+  <button type="button" class="big light focus-go" onclick={focusThis}><Flower size={18} ring={false} /> Focus on this</button>
+  {#if focusNote}<p class="focus-miss">{focusNote}</p>{/if}
 {/if}
 
 <dl class="rows">
@@ -59,6 +65,8 @@
   .corner { font-size: 12px; font-weight: 800; }
   .big { width: 100%; height: 54px; border: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #fbf8f4; font-size: 16px; font-weight: 800; margin-bottom: 12px; }
   .big.light { background: var(--bg); color: var(--ink); font-size: 14px; height: 46px; }
+  .focus-go { height: auto; min-height: 46px; padding: 8px 14px; text-align: center; }
+  .focus-miss { margin: -4px 0 12px; font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; color: var(--soft); }
   .big.soft { background: var(--bg); color: var(--soft); font-size: 14px; height: 46px; }
   .circle { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fbf8f4; }
   .rows { margin: 0; }

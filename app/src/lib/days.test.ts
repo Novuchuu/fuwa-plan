@@ -122,6 +122,14 @@ describe('reminders', () => {
   });
 });
 
+describe('hello', () => {
+  it('treats a plan from before the hello screen as already welcomed', () => {
+    expect(cleanSaved({ v: 1, cats: [], items: [], settings: {}, device: {} }).device.welcomed).toBe(true);
+    expect(cleanSaved({ v: 1, device: { welcomed: false } }).device.welcomed).toBe(false);
+    expect(cleanSaved({ v: 1, device: { welcomed: true } }).device.welcomed).toBe(true);
+  });
+});
+
 describe('location', () => {
   const file = (data: ReturnType<typeof cleanData>) => JSON.parse(JSON.stringify({ v: 1, ...data, device: {} }));
   it('saves and loads an event with a location, and one without', () => {

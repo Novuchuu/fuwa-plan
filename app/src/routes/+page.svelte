@@ -24,6 +24,7 @@
   import DayCard from '$lib/ui/DayCard.svelte';
   import Toast from '$lib/ui/Toast.svelte';
   import WhatsNew from '$lib/ui/WhatsNew.svelte';
+  import Hello from '$lib/ui/Hello.svelte';
   import { NEWS_VERSION } from '$lib/whatsNew';
 
   let scroller = $state<HTMLElement>();
@@ -77,15 +78,16 @@
 <svelte:head><meta name="color-scheme" content="light" /></svelte:head>
 
 <div class="app">
+  {#if !ui.loaded}
+    <div class="loading" aria-busy="true"></div>
+  {:else if !P.device.welcomed}
+    <Hello />
+  {:else}
   <div class="topbar"><TopBar onhome={() => home?.toToday()} /></div>
-  {#if ui.loaded}
-    <!-- "has a newer version" when this device or a paired one is out of date (the same card as Fuwa Focus and Fuwa Note). -->
-    <div class="banner"><UpdateBanner s={S} seen={P.device.seen} onseen={(v) => { P.device.seen = v; save(); }} save={() => saver.saveNow()} /></div>
-  {/if}
+  <!-- "has a newer version" when this device or a paired one is out of date (the same card as Fuwa Focus and Fuwa Note). -->
+  <div class="banner"><UpdateBanner s={S} seen={P.device.seen} onseen={(v) => { P.device.seen = v; save(); }} save={() => saver.saveNow()} /></div>
   <main class="scroll" bind:this={scroller}>
-    {#if !ui.loaded}
-      <div class="loading" aria-busy="true"></div>
-    {:else if ui.loadError}
+    {#if ui.loadError}
       <div class="err"><b>Your plan couldn't be opened.</b><p>{ui.loadError}</p><p>Nothing was changed. Restore a backup from Settings, or close and open the app again.</p></div>
     {:else if nav.view === 'home'}
       {#key ui.today}<Home bind:this={home} {scroller} />{/key}
@@ -97,6 +99,7 @@
       <Settings />
     {/if}
   </main>
+  {/if}
 </div>
 
 {#if nav.editor}{#key nav.editor}<Editor open={nav.editor} />{/key}{/if}
@@ -130,7 +133,7 @@
 {/if}
 
 <HoldMenu />
-{#if ui.loaded && NEWS_VERSION && P.device.news !== NEWS_VERSION && !newsClosed && !pairLink}
+{#if ui.loaded && P.device.welcomed && NEWS_VERSION && P.device.news !== NEWS_VERSION && !newsClosed && !pairLink}
   <WhatsNew onclose={() => (newsClosed = true)} />
 {/if}
 

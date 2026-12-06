@@ -696,6 +696,7 @@ async function engine() {
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.locator('[aria-busy="true"]').waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
+    await page.getByRole('button', { name: 'Start with these', exact: true }).click({ timeout: 30000 });
     await page.getByRole('button', { name: 'Add', exact: true }).waitFor({ state: 'visible', timeout: 30000 });
     await page.getByText('Nothing due. Nice.', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForFunction(() => (localStorage.getItem('fuwa-plan') || '').includes('Walmart'), null, { timeout: 10000 });
@@ -705,7 +706,7 @@ async function engine() {
     if (here.search.includes('sample')) throw new Error('refusing ?sample. A sample plan is not an empty data dir.');
     if (pageErrors.length) throw new Error(`page error: ${pageErrors.join('; ')}`);
     assertDaily(dailyBefore, 'ready');
-    const ready = 'Coming up is usable: Add is visible, Nothing due. Nice. is showing, and Walmart is stored in the isolated profile.';
+    const ready = 'Coming up is usable: the hello screen was accepted with the example categories, Add is visible, Nothing due. Nice. is showing, and Walmart is stored in the isolated profile.';
     const run = {
       pid: process.pid,
       vitePid: vite.pid,

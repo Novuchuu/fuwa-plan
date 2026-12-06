@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
-- Every device running Plan must update before sync works again. The synced data is format 3 now (it was 2),
-  because an event can have a location. Until the other device updates, they cannot sync.
+## 0.2.0 (6 December 2026)
+- A new install opens with a short hello. Seven example categories are ready. Keep them — rename or archive any — or start empty.
+- Focus on this, on a due item, opens Fuwa Focus with that item's name, on this device. If Fuwa Focus is not installed, Plan says so.
+- Settings → Export calendar writes an .ics file of the days and kinds you pick. On a computer you choose where to save it. On Android it opens the share sheet. A repeating weekly item is one repeating event, and each event keeps a stable id so importing the file again updates it. Nothing is uploaded.
+- An event can have a location.
+- Every device running Plan must update before sync works again. The synced data is format 3 now (it was 2), because an event can have a location. Until the other device updates, they cannot sync.
+- The page stays clear of the status bar and the gesture bar on Android.
 
 ## 0.1.2 (2 December 2026)
 - Fixed: the app opens again on Android. 0.1.1 closed itself the moment it was launched.
