@@ -4,6 +4,8 @@ version = "0.4.1"
 description = "A soft planner for shifts, gigs, classes and due dates"
 authors = ["Novuchuu"]
 edition = "2024"
+# Two binaries (this app and fuwa-syncd). Tauri's bundle step uses this to pick the app.
+default-run = "fuwa-plan"
 
 [lib]
 # The `_lib` suffix keeps the lib name apart from the bin name (a Windows quirk).
