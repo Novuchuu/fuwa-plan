@@ -1,6 +1,6 @@
 [package]
 name = "fuwa-plan"
-version = "0.2.0"
+version = "0.3.0"
 description = "A soft planner for shifts, gigs, classes and due dates"
 authors = ["Novuchuu"]
 edition = "2024"
@@ -21,6 +21,9 @@ tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
+# One download, when the person taps a webcal link and asks. rustls with ring, so this builds without OpenSSL or cmake.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # Saving, backups and Wi-Fi sync, shared by the Fuwa apps (Documents\fuwa-core, next to this app).
 fuwa-core = { path = "../../../fuwa-core/rust" }
 

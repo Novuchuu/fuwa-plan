@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (6 December 2026)
+- Fuwa Plan can be the app you pick for "Add to calendar", and it opens .ics files. On Windows the installer registers .ics and text/calendar, and webcal links. On Android it opens calendar files and the add-to-calendar intent.
+- Opening one shows what would be added, a category to put it in, and Add or Cancel. A file with several events is a short list, with select all. Importing the same event again updates it instead of adding a copy.
+- A file or an intent stays on this device. A webcal link is downloaded only when you tap Download once, with a note that says so. Plan does not subscribe, and it does not check the link again.
+- Settings can also import an .ics you pick. Export calendar can save a spreadsheet (.csv) or the items as JSON, for the same days and kinds, still on this device.
+
 ## 0.2.0 (6 December 2026)
 - A new install opens with a short hello. Seven example categories are ready. Keep them — rename or archive any — or start empty.
 - Focus on this, on a due item, opens Fuwa Focus with that item's name, on this device. If Fuwa Focus is not installed, Plan says so.

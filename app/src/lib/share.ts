@@ -1,5 +1,5 @@
 /*
- * Hand a finished calendar file to this device. A computer shows a save dialog. Android opens the share sheet.
+ * Hand a finished export to this device. A computer shows a save dialog. Android opens the share sheet.
  * A browser (while working on the app) downloads the file. Nothing is uploaded.
  */
 import { invoke } from '@tauri-apps/api/core';
@@ -18,7 +18,7 @@ export async function shareCalendar(name: string, text: string): Promise<'saved'
   }
   if (onDesktopApp()) {
     try {
-      const where = await invoke<string>('save_ics', { name, data: text });
+      const where = await invoke<string>('save_export', { name, data: text });
       return where ? 'saved' : 'cancelled';
     } catch {
       return 'failed';

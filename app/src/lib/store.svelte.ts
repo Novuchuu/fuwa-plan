@@ -9,6 +9,7 @@ import { merge3 } from '@fuwa/core/merge';
 import { pushBackup, inApp } from '@fuwa/core/native';
 import { today as todayDay, addDays, type Day } from '@fuwa/core/dates';
 import { cleanData, cleanSaved, joinSameCats, sameName, newId, starterCats, DEFAULT_SETTINGS, SYNC_SPEC, NO_CAT, tones, type Category, type Item, type PlanData, type Saved, type Settings } from './plan';
+import { incomingAsItem, planId, type Incoming } from './ics';
 
 export const P: Saved = $state({ v: 1, cats: [], items: [], settings: { ...DEFAULT_SETTINGS }, device: { lastBackup: 0, scheduled: [], fired: [], news: '', seen: { later: '', ok: '' }, welcomed: true } });
 
@@ -98,6 +99,45 @@ export function updateCat(id: string, patch: Partial<Omit<Category, 'id'>>): voi
 
 export const itemOf = (id: string): Item | undefined => P.items.find((x) => x.id === id);
 export const groupOf = (it: Item): Item[] => (it.group ? P.items.filter((x) => x.group === it.group).sort((a, b) => a.day.localeCompare(b.day)) : [it]);
+
+/**
+ * Put events from a calendar file or an "Add to calendar" intent into the plan. The same event again updates
+ * the one already here. Reminders the person set are kept. Returns how many were new and how many changed.
+ */
+export function importIncoming(events: Incoming[], cat: string): { added: number; updated: number } {
+  const t = Date.now();
+  const groupCount = new Map<string, number>();
+  for (const ev of events) if (ev.group) groupCount.set(ev.group, (groupCount.get(ev.group) ?? 0) + 1);
+  let added = 0;
+  let updated = 0;
+  const touched = new Set<string>();
+  for (const ev of events) {
+    const id = planId(ev, P.items);
+    if (touched.has(id)) continue;
+    touched.add(id);
+    const existing = P.items.find((x) => x.id === id);
+    const keepGroup = !!ev.group && ((groupCount.get(ev.group) ?? 0) > 1 || P.items.some((x) => x.group === ev.group));
+    const next = incomingAsItem(ev, id, cat, t, keepGroup ? ev.group : undefined);
+    if (existing) {
+      next.rem = existing.rem.map((r) => ({ ...r }));
+      if (existing.every && next.kind === 'span') next.every = existing.every.map((e) => ({ ...e, days: [...e.days] }));
+      if (existing.star && next.kind === 'event' && !next.end) next.star = true;
+      if (next.kind === 'due' && ev.done && existing.done) next.done = existing.done;
+      const i = P.items.findIndex((x) => x.id === id);
+      P.items[i] = next;
+      updated++;
+    } else {
+      next.rem = P.settings.newRem ? [{ ...P.settings.newRem }] : [];
+      P.items.push(next);
+      added++;
+    }
+  }
+  const left = new Map<string, number>();
+  for (const it of P.items) if (it.group) left.set(it.group, (left.get(it.group) ?? 0) + 1);
+  for (const it of P.items) if (it.group && left.get(it.group) === 1) delete it.group;
+  save();
+  return { added, updated };
+}
 
 /** Add an item, and copies of it on `more` days (all sharing a group). Returns the first. */
 export function addItem(draft: Omit<Item, 'id' | 'mod'>, more: Day[] = []): Item {

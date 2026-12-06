@@ -25,7 +25,10 @@
   import Toast from '$lib/ui/Toast.svelte';
   import WhatsNew from '$lib/ui/WhatsNew.svelte';
   import Hello from '$lib/ui/Hello.svelte';
+  import ImportSheet from '$lib/ui/ImportSheet.svelte';
   import { NEWS_VERSION } from '$lib/whatsNew';
+  import { inbox } from '$lib/inbox.svelte';
+  import { takeOpened } from '$lib/opened';
 
   let scroller = $state<HTMLElement>();
   let home = $state<ReturnType<typeof Home>>();
@@ -41,6 +44,7 @@
     const stops: (() => void)[] = [];
     (async () => {
       await load();
+      if (!inbox.offer) await takeOpened();
       requestAnimationFrame(() => appDrawn());
       stops.push(startClock(), startDesktopReminders(), saver.onChange(rescheduleSoon), saver.onChange(pushWidgets));
       rescheduleSoon();
@@ -51,6 +55,8 @@
     const checkLink = () => {
       const l = takePairLink('fuwaplan');
       if (l) pairLink = l;
+      /* A calendar file or an "Add to calendar" intent. Left alone while one is already on screen. */
+      if (ui.loaded && !inbox.offer) void takeOpened();
     };
     checkLink();
     const t = setInterval(() => document.visibilityState === 'visible' && checkLink(), 1500);
@@ -133,8 +139,12 @@
 {/if}
 
 <HoldMenu />
-{#if ui.loaded && P.device.welcomed && NEWS_VERSION && P.device.news !== NEWS_VERSION && !newsClosed && !pairLink}
+{#if ui.loaded && P.device.welcomed && NEWS_VERSION && P.device.news !== NEWS_VERSION && !newsClosed && !pairLink && !inbox.offer}
   <WhatsNew onclose={() => (newsClosed = true)} />
+{/if}
+
+{#if inbox.offer}
+  {#key inbox.offer}<ImportSheet offer={inbox.offer} />{/key}
 {/if}
 
 <PairAsk s={S} bind:link={pairLink} />

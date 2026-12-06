@@ -11,6 +11,13 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.3.0',
+    items: [
+      { icon: '📅', title: 'Add to calendar', text: 'Open a calendar file, or pick Fuwa Plan when something says add to calendar.' },
+      { icon: '↗', title: 'A spreadsheet too', text: 'Export can also save a spreadsheet or the items as JSON. Still on this device.' }
+    ]
+  },
+  {
     v: '0.2.0',
     items: [
       { icon: '🌸', title: 'Hello', text: 'A new install says hello, and the example categories can stay or go.' },
