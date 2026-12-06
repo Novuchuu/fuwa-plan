@@ -9,6 +9,7 @@ apk/build-status.txt
 Fuwa Plan Setup.exe
 tools/last-update-log.txt
 signing/
+app/src-tauri/binaries/
 *.tgz.part
 release/
 apk/*.version

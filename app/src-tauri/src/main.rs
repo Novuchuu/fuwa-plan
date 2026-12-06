@@ -2,12 +2,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    // The same job as `fuwa-syncd`: leave a wake mark and exit. No window, no socket, no merge.
-    if std::env::args().any(|a| a == "--fuwa-background") {
-        if let Some(root) = fuwa_core::shared_folder() {
-            let _ = fuwa_core::share::leave_wake(&root);
-        }
-        return;
+    // Same pass as `fuwa-syncd`, before any window, for when the helper file is not beside the app.
+    if std::env::args().any(|arg| arg == "--fuwa-background") {
+        std::process::exit(fuwa_plan_lib::run_background());
     }
     fuwa_plan_lib::run()
 }

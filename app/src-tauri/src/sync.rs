@@ -15,7 +15,6 @@ use fuwa_core::p2p;
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -147,9 +146,8 @@ pub fn start(app: &AppHandle) {
     if let Some(shared) = fuwa_core::shared_folder() {
         let _ = fuwa_core::share::adopt_keys(&dir, &shared);
         let _ = fuwa_core::share::share_peers(&dir, &shared);
-        refresh_syncd(&shared);
+        apply_startup(&shared);
     }
-    note_wake();
     if !p2p::peers(&dir).is_empty() {
         let _ = ensure_host(app);
     }
@@ -172,40 +170,31 @@ fn register_bundle_and_pull(app: &AppHandle) {
     }
 }
 
-static WOKE: AtomicBool = AtomicBool::new(false);
-
-/// `fuwa-syncd` leaves `pairing/inbox/wake` and does not sync. The next launch of this app does.
-fn note_wake() {
-    let Some(root) = fuwa_core::shared_folder() else { return };
-    let wake = root.join("pairing").join("inbox").join("wake");
-    if wake.is_file() {
-        let _ = std::fs::remove_file(&wake);
-        WOKE.store(true, Ordering::Relaxed);
+/// Register `fuwa-syncd` (or remove it) to match the background-sync switch.
+fn apply_startup(root: &std::path::Path) {
+    // Older builds stored the wake-only task under this name. The shared helper uses `fuwa-syncd-<slug>`.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("reg.exe")
+            .args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "fuwa-syncd", "/f"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = fuwa_core::syncd::apply_windows_startup(root, &exe, fuwa_core::app().slug);
     }
 }
 
-/// True once, if this launch found a background-sync wake mark. The page then syncs. No notification.
+/// Notes the background helper wrote. The Sync page shows them. Nothing here leaves the device.
 #[tauri::command]
-pub fn sync_take_wake() -> bool {
-    WOKE.swap(false, Ordering::Relaxed)
-}
-
-/// The Windows startup entry for `fuwa-syncd` exists only while background sync is on.
-fn refresh_syncd(shared: &std::path::Path) {
-    let gate = fuwa_core::share::windows_startup_line(shared, std::path::Path::new("fuwa-syncd"));
-    if gate.is_empty() {
-        crate::pc::set_syncd_startup("");
-        return;
-    }
-    let Ok(exe) = std::env::current_exe() else { return };
-    let name = if cfg!(windows) { "fuwa-syncd.exe" } else { "fuwa-syncd" };
-    let beside = exe.parent().map(|d| d.join(name)).filter(|p| p.is_file());
-    let line = if let Some(path) = beside {
-        format!("\"{}\"", path.display())
-    } else {
-        format!("\"{}\" --fuwa-background", exe.display())
-    };
-    crate::pc::set_syncd_startup(&line);
+pub fn sync_history(app: AppHandle) -> Vec<fuwa_core::syncd::Note> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|dir| fuwa_core::syncd::read_history(&dir.join("sync")))
+        .unwrap_or_default()
 }
 
 #[cfg(target_os = "android")]
@@ -402,7 +391,7 @@ pub fn sync_background() -> bool {
 pub fn sync_set_background(on: bool) -> Result<(), String> {
     let root = fuwa_core::shared_folder().ok_or("This device has no home folder for sync.")?;
     fuwa_core::share::set_background(&root, on)?;
-    refresh_syncd(&root);
+    apply_startup(&root);
     #[cfg(target_os = "android")]
     android_set_background(on);
     Ok(())

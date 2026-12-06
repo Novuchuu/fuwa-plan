@@ -8,14 +8,11 @@ mod open;
 mod pc;
 mod sync;
 
-/// The shape of the synced data (src/lib/plan.ts). Bump it when that shape changes.
-/// 1: 0.1.0. 2: Start & end items can repeat a reminder while they run (`every`); an event can have no end (one
-/// moment, "At 10:00 AM"), which an older app would have turned into 9–10 AM. 3: an event may carry an optional
-/// `location` (plain text). Left off when empty, so an event with no location still loads and syncs.
-/// 4: rows keep `_fuwa` (a version vector per field, and a tombstone that may have no day). A device that also
-/// speaks `compat` still syncs when the numbers differ. A device on an older build does not send `compat`, so
-/// it waits until it updates rather than dropping a tombstone and saving that.
-pub const SYNC_FORMAT: u64 = 4;
+#[path = "syncd_app.rs"]
+mod syncd_app;
+
+/// The shape of the synced data (src/lib/plan.ts). See `syncd_app::SYNC_FORMAT`.
+pub use syncd_app::SYNC_FORMAT;
 
 /// The app's saved data, read once at start. None on a first start.
 #[tauri::command(async)]
@@ -221,16 +218,17 @@ fn update_launch(app: tauri::AppHandle, path: String) -> Result<(), String> {
     fuwa_core::release::launch(&dir, std::path::Path::new(&path))
 }
 
+/// One quiet sync for `--fuwa-background`, before any window exists.
+pub fn run_background() -> i32 {
+    syncd_app::run()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    fuwa_core::configure(fuwa_core::AppInfo {
-        scheme: "fuwaplan",
-        slug: "fuwa-plan",
-        version: env!("CARGO_PKG_VERSION"),
-        format: SYNC_FORMAT,
-        tcp_port: 47323,
-        discovery_port: 47324,
-    });
+    fuwa_core::configure(syncd_app::INFO);
+    // Before any install path. The matching secret is not in this repo.
+    fuwa_core::release::set_pubkey(include_str!("../release.pub"))
+        .expect("release.pub is the Fuwa release public key");
     // The project folder is only on the PC that has the source. A phone's copy was built on Windows, so the
     // baked-in path uses `\`, which is not a folder separator here. Expecting a parent used to abort before
     // the window opened. The reason is printed and updating from source stays off.
@@ -258,7 +256,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // Desktop only. The server binds to 127.0.0.1 and stays off until Settings turns it on.
-            // No release public key is set: install paths refuse until one exists, which is intended.
             #[cfg(desktop)]
             fuwa_core::mcp::start();
             // Listen for paired devices (only once one is paired). Phones too, for phone-to-phone sync.
@@ -310,7 +307,7 @@ pub fn run() {
             sync::sync_away_collect,
             sync::sync_away_publish,
             sync::sync_get_pc_update,
-            sync::sync_take_wake,
+            sync::sync_history,
             update_fetch_release,
             update_cache_release,
             update_launch,
@@ -348,5 +345,51 @@ mod focus_url {
         assert_eq!(encode_task("Lab 4"), "Lab%204");
         assert_eq!(encode_task("a/b"), "a%2Fb");
         assert_eq!(encode_task("Café"), "Caf%C3%A9");
+    }
+}
+
+#[cfg(test)]
+mod release_key {
+    use super::syncd_app;
+
+    #[test]
+    fn the_helper_uses_this_apps_identity() {
+        assert_eq!(syncd_app::INFO.scheme, "fuwaplan");
+        assert_eq!(syncd_app::INFO.slug, "fuwa-plan");
+        assert_eq!(syncd_app::INFO.format, 4);
+        assert_eq!(syncd_app::SYNC_FORMAT, 4);
+        assert_eq!(syncd_app::INFO.tcp_port, 47323);
+        assert_eq!(syncd_app::INFO.discovery_port, 47324);
+        assert_eq!(syncd_app::LISTS, ["cats", "items"]);
+    }
+
+    #[test]
+    fn a_checksum_signed_by_a_different_key_is_refused() {
+        fuwa_core::configure(syncd_app::INFO);
+        fuwa_core::release::set_pubkey(include_str!("../release.pub")).expect("release.pub");
+        let dir = std::env::temp_dir().join(format!("fuwa-plan-release-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let tmp = dir.join("installer.part");
+        std::fs::write(&tmp, b"not-the-installer").unwrap();
+        let sums = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  fuwa-plan-9.9.9-setup.exe\n";
+        // Key id 0x11, not the key in release.pub. The checksum never gets as far as a hash compare.
+        let sig = "\
+untrusted comment: signature from minisign secret key
+RUQREREREREREQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+trusted comment: timestamp:1\tfile:SHA256SUMS.txt
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+";
+        let err = fuwa_core::release::accept_installer(
+            &dir,
+            "9.9.9",
+            sums,
+            sig,
+            &tmp,
+            fuwa_core::release::VersionRule::NewerThanThisApp,
+        )
+        .expect_err("a checksum signed by a different key must be refused");
+        assert!(err.contains("different key"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
