@@ -11,6 +11,14 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.4.0',
+    items: [
+      { icon: '↻', title: 'Every edit is kept', text: 'A change on one device stays, even when another device edited the same plan.' },
+      { icon: '🔒', title: 'Quiet sync', text: 'Background sync and away-from-home stay off until you turn them on. No notification.' },
+      { icon: '✦', title: 'On this computer', text: 'Settings can turn on a local helper for an AI app. It stays off, and it only listens here.' }
+    ]
+  },
+  {
     v: '0.3.0',
     items: [
       { icon: '📅', title: 'Add to calendar', text: 'Open a calendar file, or pick Fuwa Plan when something says add to calendar.' },

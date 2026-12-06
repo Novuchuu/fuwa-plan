@@ -3,6 +3,7 @@
  * The spreadsheet columns are the ones Google Calendar and Outlook import. JSON is the items themselves.
  */
 import { addDays, clock, minutesOf, type Day } from '@fuwa/core/dates';
+import { aliveCats } from './plan';
 import type { Item, PlanData } from './plan';
 import { itemsInRange, type IcsRange } from './ics';
 
@@ -87,7 +88,7 @@ const HEAD = ['Subject', 'Start Date', 'Start Time', 'End Date', 'End Time', 'Al
 
 /** A CSV of the items in `range`. */
 export function calendarCsv(data: Pick<PlanData, 'cats' | 'items'>, range: IcsRange): string {
-  const cats = new Map(data.cats.map((c) => [c.id, c.name]));
+  const cats = new Map(aliveCats(data.cats).map((c) => [c.id, c.name]));
   const items = itemsInRange(data.items, range).sort((a, b) => a.day.localeCompare(b.day) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
   const lines = [HEAD.join(',')];
   for (const it of items) {
@@ -103,6 +104,6 @@ export function calendarJson(data: Pick<PlanData, 'cats' | 'items'>, range: IcsR
   const to = range.from <= range.to ? range.to : range.from;
   const items = itemsInRange(data.items, range).sort((a, b) => a.day.localeCompare(b.day) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
   const used = new Set(items.map((it) => it.cat));
-  const categories = data.cats.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, color: c.color }));
+  const categories = aliveCats(data.cats).filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, color: c.color }));
   return JSON.stringify({ app: 'Fuwa Plan', version, exported: now.toISOString(), from, to, categories, items }, null, 2) + '\n';
 }

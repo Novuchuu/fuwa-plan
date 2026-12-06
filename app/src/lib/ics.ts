@@ -5,6 +5,7 @@
  * is one repeating event.
  */
 import { addDays, addMonths, dateOf, dayOf, daysBetween, hmOf, isDay, isHm, minutesOf, type Day } from '@fuwa/core/dates';
+import { aliveCats, aliveItems, type PlanItem } from './plan';
 import type { Item, Kind, PlanData, Reminder } from './plan';
 
 export interface IcsRange {
@@ -160,23 +161,23 @@ function eventLines(it: Item, cat: string | undefined, stamp: string, uid: strin
 }
 
 /** The items a date range and the chosen kinds cover. Shared by the .ics, CSV and JSON exports. */
-export function itemsInRange(items: Item[], range: IcsRange): Item[] {
+export function itemsInRange(items: readonly PlanItem[], range: IcsRange): Item[] {
   const from = range.from <= range.to ? range.from : range.to;
   const to = range.from <= range.to ? range.to : range.from;
-  return items.filter((it) => wanted(it, { ...range, from, to }));
+  return aliveItems(items).filter((it) => wanted(it, { ...range, from, to }));
 }
 
 /** The .ics text for the items in `range`. `now` is the file's timestamp. */
 export function calendarIcs(data: Pick<PlanData, 'cats' | 'items'>, range: IcsRange, now = new Date()): string {
   const chosen = itemsInRange(data.items, range);
   const ids = new Set(chosen.map((it) => it.id));
-  const cats = new Map(data.cats.map((c) => [c.id, c.name]));
+  const cats = new Map(aliveCats(data.cats).map((c) => [c.id, c.name]));
   const stamp = utc(now.getTime());
   const emitted = new Set<string>();
   const blocks: { sort: string; lines: string[] }[] = [];
 
   const groups = new Map<string, Item[]>();
-  for (const it of data.items) {
+  for (const it of aliveItems(data.items)) {
     if (!it.group) continue;
     const list = groups.get(it.group) ?? [];
     list.push(it);

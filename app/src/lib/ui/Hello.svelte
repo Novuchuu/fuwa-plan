@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { pushStep } from '@fuwa/core/back.svelte';
+  import { aliveItems } from '../plan';
   import { P, liveCats, save } from '../store.svelte';
   import Flower from './Flower.svelte';
 
@@ -8,7 +9,7 @@
    * The first screen on a new install. The example categories are already here; this says what they are
    * and lets them stay or go. It does not show again on a device that already has a plan.
    */
-  const examples = $derived(P.items.length === 0);
+  const examples = $derived(aliveItems(P.items).length === 0);
   const cats = $derived(liveCats());
   let pop = () => {};
 
@@ -21,7 +22,7 @@
   });
 
   function finish(empty: boolean) {
-    if (empty && P.items.length === 0) P.cats = [];
+    if (empty && aliveItems(P.items).length === 0) P.cats = [];
     P.device.welcomed = true;
     save();
     pop();

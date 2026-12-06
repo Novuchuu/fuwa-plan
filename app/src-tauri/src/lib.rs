@@ -8,12 +8,14 @@ mod open;
 mod pc;
 mod sync;
 
-/// The shape of the synced data (src/lib/plan.ts). Bump it whenever that changes: devices only sync with the
-/// same format, because an older app would drop what it doesn't know about and the result is saved on both.
+/// The shape of the synced data (src/lib/plan.ts). Bump it when that shape changes.
 /// 1: 0.1.0. 2: Start & end items can repeat a reminder while they run (`every`); an event can have no end (one
 /// moment, "At 10:00 AM"), which an older app would have turned into 9–10 AM. 3: an event may carry an optional
 /// `location` (plain text). Left off when empty, so an event with no location still loads and syncs.
-pub const SYNC_FORMAT: u64 = 3;
+/// 4: rows keep `_fuwa` (a version vector per field, and a tombstone that may have no day). A device that also
+/// speaks `compat` still syncs when the numbers differ. A device on an older build does not send `compat`, so
+/// it waits until it updates rather than dropping a tombstone and saving that.
+pub const SYNC_FORMAT: u64 = 4;
 
 /// The app's saved data, read once at start. None on a first start.
 #[tauri::command(async)]
@@ -179,6 +181,46 @@ async fn save_export(app: tauri::AppHandle, name: String, data: String) -> Resul
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// The local MCP server. Off until Settings turns it on. Desktop only; the phone builds these too and they
+/// report that the server is not running.
+#[tauri::command]
+fn mcp_status() -> fuwa_core::mcp::Status {
+    fuwa_core::mcp::status()
+}
+#[tauri::command]
+fn mcp_set(patch: fuwa_core::mcp::Patch) -> Result<fuwa_core::mcp::Status, String> {
+    fuwa_core::mcp::apply(patch)
+}
+#[tauri::command]
+fn mcp_disable() -> fuwa_core::mcp::Status {
+    fuwa_core::mcp::disable()
+}
+#[tauri::command]
+fn mcp_log() -> Vec<fuwa_core::mcp::LogEntry> {
+    fuwa_core::mcp::log()
+}
+
+/// PC: copy a checked installer from a paired phone over the existing sync. It is not opened here.
+#[tauri::command(async)]
+fn update_fetch_release(app: tauri::AppHandle, version: String) -> Result<String, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("sync");
+    let path = fuwa_core::release::fetch(&dir, fuwa_core::release::FetchMode::Install { version })?;
+    Ok(path.to_string_lossy().into_owned())
+}
+/// Phone: keep this version's installer so a paired PC can take it later. Refuses until a release key exists.
+#[tauri::command(async)]
+fn update_cache_release(app: tauri::AppHandle) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("sync");
+    fuwa_core::release::fetch(&dir, fuwa_core::release::FetchMode::CacheThisVersion)?;
+    Ok(())
+}
+/// Open an installer this app already checked. Any other path is refused.
+#[tauri::command]
+fn update_launch(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("sync");
+    fuwa_core::release::launch(&dir, std::path::Path::new(&path))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     fuwa_core::configure(fuwa_core::AppInfo {
@@ -215,6 +257,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            // Desktop only. The server binds to 127.0.0.1 and stays off until Settings turns it on.
+            // No release public key is set: install paths refuse until one exists, which is intended.
+            #[cfg(desktop)]
+            fuwa_core::mcp::start();
             // Listen for paired devices (only once one is paired). Phones too, for phone-to-phone sync.
             sync::start(app.handle());
             open::note_args(&std::env::args().skip(1).collect::<Vec<_>>());
@@ -254,6 +300,24 @@ pub fn run() {
             sync::sync_finish,
             sync::sync_cancel,
             sync::sync_get_update,
+            sync::sync_revoke,
+            sync::sync_background,
+            sync::sync_set_background,
+            sync::sync_remember_direct,
+            sync::sync_pair_at,
+            sync::sync_away,
+            sync::sync_set_away,
+            sync::sync_away_collect,
+            sync::sync_away_publish,
+            sync::sync_get_pc_update,
+            sync::sync_take_wake,
+            update_fetch_release,
+            update_cache_release,
+            update_launch,
+            mcp_status,
+            mcp_set,
+            mcp_disable,
+            mcp_log,
             pc::pc_close_to_tray,
             pc::pc_autostart,
             pc::pc_set_autostart,

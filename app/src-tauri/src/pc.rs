@@ -34,6 +34,11 @@ pub fn pc_set_autostart(on: bool) -> bool {
     imp::autostart_get()
 }
 
+/// The startup entry for `fuwa-syncd`. An empty line removes it. Only Windows has one.
+pub fn set_syncd_startup(line: &str) {
+    imp::set_syncd(line);
+}
+
 /// The tray menu's line about syncing ("Pixel 8 synced at 5:08 PM"). Plain text, kept short.
 #[tauri::command]
 pub fn pc_tray_status(app: tauri::AppHandle, text: String) {
@@ -64,6 +69,14 @@ mod imp {
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).to_lowercase().contains(&exe.to_string_lossy().to_lowercase()))
             .unwrap_or(false)
+    }
+
+    pub fn set_syncd(line: &str) {
+        if line.is_empty() {
+            let _ = reg(&["delete", RUN_KEY, "/v", "fuwa-syncd", "/f"]);
+        } else {
+            let _ = reg(&["add", RUN_KEY, "/v", "fuwa-syncd", "/t", "REG_SZ", "/d", line, "/f"]);
+        }
     }
 
     pub fn autostart_set(on: bool) {
@@ -127,6 +140,7 @@ mod imp {
         false
     }
     pub fn autostart_set(_on: bool) {}
+    pub fn set_syncd(_line: &str) {}
     pub fn tray_status(_app: &tauri::AppHandle, _text: &str) {}
 }
 

@@ -7,12 +7,21 @@ import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import app.fuwa.core.BackgroundSync
 import app.fuwa.core.padForSystemBars
 
 class MainActivity : TauriActivity() {
+  companion object {
+    /** Called from Rust when Settings turns background sync on or off. No notification. */
+    @JvmStatic
+    fun setBackgroundSync(context: Context, on: Boolean) {
+      BackgroundSync.setEnabled(context, on)
+    }
+  }
   // Sync: many phones drop broadcasts on the Wi-Fi unless an app asks for them. While the app is open it does,
   // so other devices can find this phone (phone-to-phone sync); let go as soon as it's in the background.
   private var wifiLock: WifiManager.MulticastLock? = null
+  private var page: WebView? = null
 
   override fun onResume() {
     super.onResume()
@@ -22,6 +31,16 @@ class MainActivity : TauriActivity() {
       lock.acquire()
     } catch (_: Exception) {
       // No Wi-Fi here: sync just won't find anything.
+    }
+    // The alarm is inexact and does not survive a restart, so put it back while the switch is on.
+    if (BackgroundSync.enabled(this)) BackgroundSync.schedule(this)
+    // A tick found Wi-Fi. Sync with devices already paired, then clear the mark. No notification.
+    if (BackgroundSync.due(this)) {
+      val view = page
+      if (view != null) {
+        view.evaluateJavascript("window.dispatchEvent(new Event('fuwa-background-due'))", null)
+        BackgroundSync.clearDue(this)
+      }
     }
   }
 
@@ -57,6 +76,7 @@ class MainActivity : TauriActivity() {
   // app's own pages.
   @SuppressLint("JavascriptInterface")
   override fun onWebViewCreate(webView: WebView) {
+    page = webView
     super.onWebViewCreate(webView)
     webView.addJavascriptInterface(FileBridge(this), "FuwaFiles")
     webView.addJavascriptInterface(PairLinks.Bridge(this), "FuwaPair")
