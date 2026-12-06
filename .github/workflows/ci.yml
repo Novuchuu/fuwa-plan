@@ -98,9 +98,10 @@ jobs:
         working-directory: app/src-tauri
         run: cargo +stable check
 
-      # build-all.bat and the desktop updater run `npm run tauri build`, which
-      # runs beforeBuildCommand (`build:syncd`) before bundling. Stage the
-      # helper here too, so a missing sidecar fails this workflow.
-      - name: Stage background sync helper
+      # build-all.bat and the desktop updater run `npm run tauri build`.
+      # That command stages fuwa-syncd, then looks up the main binary.
+      # With two binaries and no default-run, the bundle step stops here.
+      # --no-bundle still does that lookup and the release compile, and skips the installer.
+      - name: Build the desktop app
         working-directory: app
-        run: npm run build:syncd
+        run: npm run tauri build -- --no-bundle
