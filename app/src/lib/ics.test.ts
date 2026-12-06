@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarIcs, type IcsRange } from './ics';
+import { calendarIcs, incomingFromIntent, parseIcs, planId, type IcsRange } from './ics';
 import type { Item } from './plan';
 
 const stamp = new Date(Date.UTC(2026, 11, 6, 12, 0, 0));
@@ -101,5 +101,90 @@ describe('calendar file', () => {
     expect(cut).not.toContain('RRULE');
     expect(cut).toContain('UID:w0@fuwa-plan');
     expect(cut).toContain('UID:w1@fuwa-plan');
+  });
+});
+
+describe('reading a calendar', () => {
+  it('puts a shift back on the same id, and a second read does not invent another', () => {
+    const text = calendarIcs({ cats, items: [item({ id: 'shift1', kind: 'event', day: '2026-12-06', start: '13:00', end: '22:00', title: 'Walmart', location: 'Back lot', note: 'Bring shoes' })] }, all, stamp);
+    const batch = parseIcs(text);
+    expect(batch.problem).toBe('');
+    expect(batch.events).toHaveLength(1);
+    const ev = batch.events[0];
+    expect(ev.id).toBe('shift1');
+    expect(ev.kind).toBe('event');
+    expect(ev.day).toBe('2026-12-06');
+    expect(ev.start).toBe('13:00');
+    expect(ev.end).toBe('22:00');
+    expect(ev.title).toBe('Walmart');
+    expect(ev.location).toBe('Back lot');
+    expect(ev.note).toBe('Bring shoes');
+    expect(ev.categoryName).toBe('School');
+    expect(parseIcs(text).events[0].id).toBe('shift1');
+    expect(planId(ev, [{ id: 'shift1', day: '2026-12-06' }])).toBe('shift1');
+  });
+
+  it('keeps a due date, a moment, and an all-day run as themselves', () => {
+    const text = calendarIcs({
+      cats,
+      items: [
+        item({ id: 'lab', kind: 'due', day: '2026-12-06', at: '23:59', title: 'Lab 4', note: 'Use PDF.' }),
+        item({ id: 'quiz', kind: 'due', day: '2026-12-07', at: '09:00', title: 'Quiz', done: 5 }),
+        item({ id: 'rel', kind: 'event', day: '2026-12-06', start: '10:00', title: 'Game release' }),
+        item({ id: 'reg', kind: 'span', day: '2026-12-01', endDay: '2026-12-20', title: 'Registration' })
+      ]
+    }, all, stamp);
+    const byId = Object.fromEntries(parseIcs(text).events.map((ev) => [ev.id, ev]));
+    expect(byId.lab).toMatchObject({ kind: 'due', at: '23:59', note: 'Use PDF.' });
+    expect(byId.lab.done).toBeUndefined();
+    expect(byId.quiz).toMatchObject({ kind: 'due', at: '09:00', done: true });
+    expect(byId.rel).toMatchObject({ kind: 'event', start: '10:00' });
+    expect(byId.rel.end).toBeUndefined();
+    expect(byId.reg).toMatchObject({ kind: 'span', day: '2026-12-01', endDay: '2026-12-20' });
+    expect(byId.reg.start).toBeUndefined();
+  });
+
+  it('turns an even weekly run into the same days, and matches copies already in the plan', () => {
+    const items = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'e' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: 'Walmart', group: 'g1' }));
+    const batch = parseIcs(calendarIcs({ cats, items }, all, stamp));
+    expect(batch.events.map((ev) => ev.day)).toEqual(['2026-12-01', '2026-12-08', '2026-12-15']);
+    expect(batch.events.every((ev) => ev.group === 'g1' && ev.start === '13:00' && ev.end === '22:00')).toBe(true);
+    const have = items.map((it) => ({ id: it.id, group: it.group, day: it.day }));
+    expect(batch.events.map((ev) => planId(ev, have))).toEqual(['e0', 'e1', 'e2']);
+  });
+
+  it('keeps an outside calendar id stable, and unfolds a folded line', () => {
+    const text = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:abc-123@google.com', 'DTSTART:20261206T130000', 'DTEND:20261206T140000', 'SUMMARY:A very long lab that has to fold somewhere in the middle of the sentence today', 'LOCATION:Room 2', 'DESCRIPTION:Bring the week 3 template\\, then submit.', 'STATUS:CONFIRMED', 'END:VEVENT', 'BEGIN:VEVENT', 'UID:skip-me', 'STATUS:CANCELLED', 'DTSTART:20261206T090000', 'DTEND:20261206T100000', 'SUMMARY:No', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const folded = text.replace('SUMMARY:A very long lab that has to fold somewhere in the middle of the sentence today', 'SUMMARY:A very long lab that has to fold\r\n  somewhere in the middle of the sentence today');
+    const a = parseIcs(folded);
+    const b = parseIcs(folded);
+    expect(a.events).toHaveLength(1);
+    expect(a.events[0].title).toBe('A very long lab that has to fold somewhere in the middle of the sentence today');
+    expect(a.events[0].note).toBe('Bring the week 3 template, then submit.');
+    expect(a.events[0].location).toBe('Room 2');
+    expect(a.events[0].id).toBe(b.events[0].id);
+    expect(a.events[0].kind).toBe('event');
+    expect(parseIcs('hello').problem).toMatch(/isn't a calendar/);
+  });
+
+  it('reads an all-day add and a timed add the way the intent describes them', () => {
+    const day = incomingFromIntent({ title: 'Holiday', description: '', location: '', day: '2026-12-25', endDay: '2026-12-26', start: '', end: '', allDay: true, rrule: '', hasEnd: true });
+    expect(day.events[0]).toMatchObject({ kind: 'span', day: '2026-12-25', endDay: '2026-12-26' });
+    const timed = incomingFromIntent({ title: 'Shift', description: 'Bring shoes', location: 'Back lot', day: '2026-12-06', endDay: '2026-12-06', start: '13:00', end: '22:00', allDay: false, rrule: '', hasEnd: true });
+    expect(timed.events[0]).toMatchObject({ kind: 'event', start: '13:00', end: '22:00', location: 'Back lot', note: 'Bring shoes' });
+    const again = incomingFromIntent({ title: 'Shift', description: 'Bring shoes', location: 'Back lot', day: '2026-12-06', endDay: '2026-12-06', start: '13:00', end: '22:00', allDay: false, rrule: '', hasEnd: true });
+    expect(again.events[0].id).toBe(timed.events[0].id);
+  });
+
+  it('expands a weekly rule and stops a repeat that has no end', () => {
+    const text = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:class@school', 'DTSTART:20261207T090000', 'DTEND:20261207T100000', 'SUMMARY:Lecture', 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4', 'END:VEVENT', 'END:VCALENDAR'].join('\n');
+    const batch = parseIcs(text);
+    expect(batch.events.map((ev) => ev.day)).toEqual(['2026-12-07', '2026-12-09', '2026-12-14', '2026-12-16']);
+    expect(batch.trimmed).toBe(false);
+    expect(new Set(batch.events.map((ev) => ev.group)).size).toBe(1);
+    const open = parseIcs(['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:forever', 'DTSTART;VALUE=DATE:20261206', 'SUMMARY:Daily', 'RRULE:FREQ=DAILY', 'END:VEVENT', 'END:VCALENDAR'].join('\n'));
+    expect(open.trimmed).toBe(true);
+    expect(open.events.length).toBeGreaterThan(50);
+    expect(open.events.length).toBeLessThanOrEqual(400);
   });
 });

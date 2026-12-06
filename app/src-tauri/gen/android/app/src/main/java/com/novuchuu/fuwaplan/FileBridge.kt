@@ -18,13 +18,14 @@ import java.io.File
  */
 class FileBridge(private val activity: Activity) {
   private val maxChars = 160_000_000
-  private val okName = Regex("^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,85}\\.(fuwa|json|md|txt|org|ics)$")
+  private val okName = Regex("^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,85}\\.(fuwa|json|md|txt|org|ics|csv)$")
 
   /** Exported notes are text, a calendar is a calendar, and everything else is a plain file. */
   private fun mimeOf(name: String): String = when (name.substringAfterLast('.')) {
     "md" -> "text/markdown"
     "txt", "org" -> "text/plain"
     "ics" -> "text/calendar"
+    "csv" -> "text/csv"
     else -> "application/octet-stream"
   }
 

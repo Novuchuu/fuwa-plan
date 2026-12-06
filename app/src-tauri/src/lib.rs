@@ -4,6 +4,7 @@
 use tauri::Manager;
 
 mod files;
+mod open;
 mod pc;
 mod sync;
 
@@ -142,24 +143,37 @@ fn open_focus(task: String) -> bool {
     }
 }
 
-/// Save a calendar the person asked for, through the system save dialog. Empty when they cancel.
+/// Save an export the person asked for, through the system save dialog. Empty when they cancel.
 #[tauri::command]
-async fn save_ics(app: tauri::AppHandle, name: String, data: String) -> Result<String, String> {
+async fn save_export(app: tauri::AppHandle, name: String, data: String) -> Result<String, String> {
     use tauri_plugin_dialog::DialogExt;
     let name = files::safe_name(&name).ok_or("not a file name this app writes")?.to_string();
-    if !name.to_ascii_lowercase().ends_with(".ics") {
-        return Err("not a calendar file".into());
-    }
-    if data.is_empty() || data.len() > files::MAX_BYTES || !data.starts_with("BEGIN:VCALENDAR") {
-        return Err("not a calendar".into());
-    }
-    let picked = app.dialog().file().set_title("Export calendar").set_file_name(&name).add_filter("iCalendar", &["ics"]).blocking_save_file();
+    let lower = name.to_ascii_lowercase();
+    let (title, label, ext) = if lower.ends_with(".ics") {
+        if data.is_empty() || data.len() > files::MAX_BYTES || !data.starts_with("BEGIN:VCALENDAR") {
+            return Err("not a calendar".into());
+        }
+        ("Export calendar", "iCalendar", "ics")
+    } else if lower.ends_with(".csv") {
+        if data.is_empty() || data.len() > files::MAX_BYTES || !data.starts_with("Subject,") {
+            return Err("not a spreadsheet".into());
+        }
+        ("Export spreadsheet", "CSV", "csv")
+    } else if lower.ends_with(".json") {
+        if data.is_empty() || data.len() > files::MAX_BYTES || serde_json::from_str::<serde_json::Value>(&data).ok().filter(|v| v.is_object()).is_none() {
+            return Err("not json".into());
+        }
+        ("Export data", "JSON", "json")
+    } else {
+        return Err("not a file this app exports".into());
+    };
+    let picked = app.dialog().file().set_title(title).set_file_name(&name).add_filter(label, &[ext]).blocking_save_file();
     let Some(file) = picked else {
         return Ok(String::new());
     };
     let mut path = file.into_path().map_err(|_| "pick a file on this device".to_string())?;
-    if path.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case("ics")) != Some(true) {
-        path.set_extension("ics");
+    if path.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case(ext)) != Some(true) {
+        path.set_extension(ext);
     }
     std::fs::write(&path, data.as_bytes()).map_err(|e| e.to_string())?;
     Ok(path.to_string_lossy().into_owned())
@@ -184,7 +198,8 @@ pub fn run() {
     let builder = tauri::Builder::default();
     // On the PC a second start brings the open window forward instead of opening a second copy.
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        open::note_args(&args);
         if let Some(w) = app.get_webview_window("main") {
             let _ = w.unminimize();
             let _ = w.show();
@@ -202,6 +217,7 @@ pub fn run() {
         .setup(|app| {
             // Listen for paired devices (only once one is paired). Phones too, for phone-to-phone sync.
             sync::start(app.handle());
+            open::note_args(&std::env::args().skip(1).collect::<Vec<_>>());
             #[cfg(windows)]
             {
                 let _ = pc::tray(app);
@@ -251,7 +267,9 @@ pub fn run() {
             save_file,
             show_saved,
             open_focus,
-            save_ics
+            save_export,
+            open::take_calendar_open,
+            open::fetch_webcal
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

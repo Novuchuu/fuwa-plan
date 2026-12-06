@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="TARGETDIR">
+      <Component Id="FuwaPlanCalendarType" Guid="7F3C1A2E-6B84-4D15-9E20-1C8A4F6D2B90">
+        <RegistryKey Root="HKCU" Key="Software\Classes\.ics">
+          <RegistryValue Type="string" Name="Content Type" Value="text/calendar" KeyPath="yes" />
+          <RegistryValue Type="string" Name="PerceivedType" Value="text" />
+        </RegistryKey>
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

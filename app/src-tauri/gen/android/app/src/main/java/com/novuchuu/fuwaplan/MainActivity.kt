@@ -33,14 +33,16 @@ class MainActivity : TauriActivity() {
     // Clear of the status bar, the gesture bar and the keyboard. The page colour stays this app's.
     padForSystemBars()
     Launch.hold(this)
-    // Opened from another device's pairing QR code (PairLinks.kt).
+    // Opened from another device's pairing QR code (PairLinks.kt), or from a calendar file / "Add to calendar" (CalendarIn.kt).
     PairLinks.take(intent)
+    CalendarIn.take(this, intent)
   }
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
     PairLinks.take(intent)
+    CalendarIn.take(this, intent)
   }
 
   override fun onPause() {
@@ -61,5 +63,6 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(UpdateInstaller.Bridge(this), "FuwaUpdate")
     webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
     webView.addJavascriptInterface(AppLinks(this), "FuwaApps")
+    webView.addJavascriptInterface(CalendarIn.Bridge(), "FuwaCalendar")
   }
 }

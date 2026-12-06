@@ -6,8 +6,10 @@
   import { addDays, clock, isDay, today } from '@fuwa/core/dates';
   import type { Reminder } from '../plan';
   import { P, S, ui, setSettings, backupText, readBackup, restore, updateCat, save, saver, tonesOf } from '../store.svelte';
-  import { calendarIcs } from '../ics';
+  import { calendarIcs, itemsInRange, parseIcs } from '../ics';
+  import { calendarCsv, calendarJson } from '../export';
   import { shareCalendar } from '../share';
+  import { offerImport } from '../inbox.svelte';
   import { reminderText } from '../fmt';
   import { toast } from '../nav.svelte';
   import { OTHER_APPS } from '../apps';
@@ -73,19 +75,30 @@
   const REMS: (Reminder | null)[] = [null, { n: 1, unit: 'hours' }, { n: 1, unit: 'days', at: '09:00' }, { n: 2, unit: 'days', at: '09:00' }, { n: 1, unit: 'weeks', at: '09:00' }];
   const same = (a: Reminder | null, b: Reminder | null) => JSON.stringify(a) === JSON.stringify(b);
 
-  /* A local .ics of the days and kinds picked here. The file never leaves this device except through the share sheet the person opens. */
+  /* A local file of the days and kinds picked here. It never leaves this device except through the share sheet the person opens. */
+  type ExpKind = 'ics' | 'csv' | 'json';
+  let expKind = $state<ExpKind>('ics');
   let icsFrom = $state('');
   let icsTo = $state('');
   let icsEvents = $state(true);
   let icsDue = $state(true);
   let icsSpans = $state(true);
   let icsMsg = $state('');
+  let importPick = $state<HTMLInputElement>();
+  const expNote = $derived(
+    expKind === 'csv'
+      ? 'A spreadsheet for Google Calendar, Outlook or Excel. The columns are the ones those calendars import. It stays on this device.'
+      : expKind === 'json'
+        ? 'The items themselves, for another app or a tool. It stays on this device. It is not a full backup.'
+        : 'An .ics file other calendars can open. It stays on this device. On a computer you choose where to save it. On a phone it opens the share sheet.'
+  );
   function openExport() {
     icsFrom = ui.today;
     icsTo = addDays(ui.today, 365);
     icsEvents = true;
     icsDue = true;
     icsSpans = true;
+    expKind = 'ics';
     icsMsg = '';
     open = 'export';
   }
@@ -101,12 +114,14 @@
     }
     const from = icsFrom <= icsTo ? icsFrom : icsTo;
     const to = icsFrom <= icsTo ? icsTo : icsFrom;
-    const text = calendarIcs({ cats: P.cats, items: P.items }, { from, to, events: icsEvents, dues: icsDue, spans: icsSpans });
-    if (!text.includes('BEGIN:VEVENT')) {
+    const range = { from, to, events: icsEvents, dues: icsDue, spans: icsSpans };
+    if (!itemsInRange(P.items, range).length) {
       icsMsg = 'Nothing in those days.';
       return;
     }
-    const how = await shareCalendar(`Fuwa Plan ${from}.ics`, text);
+    const data = { cats: P.cats, items: P.items };
+    const text = expKind === 'csv' ? calendarCsv(data, range) : expKind === 'json' ? calendarJson(data, range, __APP_VERSION__) : calendarIcs(data, range);
+    const how = await shareCalendar(`Fuwa Plan ${from}.${expKind}`, text);
     if (how === 'cancelled') return;
     if (how === 'failed') {
       icsMsg = "Couldn't export the calendar.";
@@ -114,6 +129,24 @@
     }
     icsMsg = how === 'shared' ? 'The share sheet is open.' : 'Saved.';
     toast(icsMsg);
+  }
+
+  async function onImportFile(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    const text = await f.text();
+    if (text.length > 2_000_000) {
+      offerImport({ kind: 'error', message: 'That calendar is too big.' });
+      return;
+    }
+    const batch = parseIcs(text);
+    if (batch.problem && !batch.events.length) {
+      offerImport({ kind: 'error', message: batch.problem });
+      return;
+    }
+    offerImport({ kind: 'ics', text });
   }
 </script>
 
@@ -140,8 +173,10 @@
   <h2>DATA</h2>
   <div class="group">
     {@render row('Back up now', `Last: ${lastBackup}`, backupNow)}
-    {@render row('Export calendar', '.ics', openExport)}
+    {@render row('Export calendar', 'ics, csv, json', openExport)}
+    {@render row('Import calendar', '.ics', () => importPick?.click())}
     {@render row('Restore from a file', '', 'restore')}
+    <input bind:this={importPick} class="sr" type="file" accept=".ics,text/calendar" tabindex="-1" aria-hidden="true" onchange={onImportFile} />
     {@render row('Archived categories', String(archived.length), 'archived')}
   </div>
   <h2>ABOUT</h2>
@@ -202,7 +237,12 @@
 
 <Sheet open={open === 'export'} onclose={() => { close(); icsMsg = ''; }} label="Export calendar">
   <b class="st">Export calendar</b>
-  <p class="note">An .ics file other calendars can open. It stays on this device. On a computer you choose where to save it. On a phone it opens the share sheet.</p>
+  <div class="exp-fmt" role="radiogroup" aria-label="File format">
+    {#each [['ics', 'Calendar', '.ics'], ['csv', 'Spreadsheet', '.csv'], ['json', 'Data', '.json']] as [k, label, ext] (k)}
+      <button type="button" role="radio" aria-checked={expKind === k} class:on={expKind === k} onclick={() => (expKind = k as ExpKind)}><span class="exp-name">{label}</span><span class="exp-ext">{ext}</span></button>
+    {/each}
+  </div>
+  <p class="note">{expNote}</p>
   <label class="ics-when"><span>From</span><input type="date" bind:value={icsFrom} /></label>
   <label class="ics-when"><span>To</span><input type="date" bind:value={icsTo} /></label>
   <label class="tg"><span>Events<small>Shifts, classes, one moment</small></span><input type="checkbox" bind:checked={icsEvents} /></label>
@@ -277,6 +317,12 @@
   .opts button.on { background: var(--accent); color: var(--accent-ink); }
   .label { margin: 6px 0; }
   .times { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--soft); }
+  .exp-fmt { display: flex; gap: 6px; margin-bottom: 12px; }
+  .exp-fmt button { flex: 1; min-width: 0; min-height: 52px; padding: 6px 4px; border: 0; border-radius: 14px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .exp-fmt button.on { background: var(--accent); }
+  .exp-name { font-size: 13px; font-weight: 800; color: var(--ink); }
+  .exp-ext { font-size: 11px; font-weight: 700; color: var(--soft); }
+  .exp-fmt button.on .exp-name, .exp-fmt button.on .exp-ext { color: var(--accent-ink); }
   .ics-when { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .ics-when span { width: 42px; flex-shrink: 0; font-size: 14px; font-weight: 700; color: var(--soft); }
   .ics-when input { flex: 1; min-width: 0; height: 46px; border: 0; border-radius: 14px; background: var(--bg); padding: 0 12px; font-size: 15px; font-weight: 700; color: var(--ink); }
