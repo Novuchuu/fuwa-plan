@@ -3,7 +3,7 @@
  * it's easy to test (days.test.ts).
  */
 import { addDays, addMonths, dateOf, daysBetween, minutesOf, weekStartOf, dayOf, monthShort, dateNum, type Day } from '@fuwa/core/dates';
-import type { Item, PlanData, Settings, Reminder, Repeat, Category } from './plan';
+import { aliveItems, type Item, type PlanData, type PlanItem, type Settings, type Reminder, type Repeat, type Category } from './plan';
 
 /* ---------- moments ---------- */
 
@@ -77,7 +77,8 @@ export interface DayIndex {
   spill: Map<Day, Item[]>;
 }
 
-export function indexDays(items: Item[]): DayIndex {
+export function indexDays(rows: readonly PlanItem[]): DayIndex {
+  const items = aliveItems(rows);
   const byDay = new Map<Day, Item[]>();
   const spill = new Map<Day, Item[]>();
   const put = (m: Map<Day, Item[]>, d: Day, it: Item) => {
@@ -184,7 +185,8 @@ export interface DueBox {
   count: number;
 }
 
-export function dueBox(items: Item[], today: Day, now: number, s: Settings): DueBox {
+export function dueBox(rows: readonly PlanItem[], today: Day, now: number, s: Settings): DueBox {
+  const items = aliveItems(rows);
   const last = addDays(today, 13);
   const open = items.filter((it) => it.kind === 'due' && !it.done).sort((a, b) => startOf(a) - startOf(b));
   const overdue = open.filter((it) => startOf(it) < now);
@@ -224,7 +226,8 @@ export interface Chip {
   items: Item[];
 }
 
-export function running(items: Item[], today: Day, now: number, s: Settings): { chips: Chip[]; count: number; endingThisWeek: number } {
+export function running(rows: readonly PlanItem[], today: Day, now: number, s: Settings): { chips: Chip[]; count: number; endingThisWeek: number } {
+  const items = aliveItems(rows);
   const weekEnd = addDays(weekStartOf(today, s.weekStart), 6);
   const on = items.filter((it) => it.kind === 'span' && !isAllDay(it) && startOf(it) <= now && now < endOf(it)).sort((a, b) => endOf(a) - endOf(b));
   const groups = new Map<string, Item[]>();
@@ -285,7 +288,7 @@ export interface CatStat {
 
 export function catStats(d: PlanData, cats: Category[], from: Day, to: Day): CatStat[] {
   const stat = new Map<string, CatStat>(cats.map((c) => [c.id, { cat: c, minutes: 0, due: 0, starts: 0, ends: 0, allDay: 0, events: 0 }]));
-  for (const it of d.items) {
+  for (const it of aliveItems(d.items)) {
     const s = stat.get(it.cat);
     if (!s) continue;
     const inR = (x: Day) => x >= from && x <= to;
@@ -314,7 +317,8 @@ export interface Entry {
 }
 
 /** A category's things from `from` on (and every overdue one before), in order. */
-export function catEntries(items: Item[], cat: string, from: Day, now: number): { overdue: Entry[]; later: Entry[] } {
+export function catEntries(rows: readonly PlanItem[], cat: string, from: Day, now: number): { overdue: Entry[]; later: Entry[] } {
+  const items = aliveItems(rows);
   const overdue: Entry[] = [], later: Entry[] = [];
   for (const it of items) {
     if (it.cat !== cat) continue;
@@ -373,7 +377,8 @@ export function outOfQuiet(ms: number, s: Settings): number {
 }
 
 /** Every reminder still to come within `days`, in order. */
-export function upcomingFires(items: Item[], s: Settings, now: number, days = 45): Fire[] {
+export function upcomingFires(rows: readonly PlanItem[], s: Settings, now: number, days = 45): Fire[] {
+  const items = aliveItems(rows);
   const until = now + days * 86_400_000;
   const out: Fire[] = [];
   for (const it of items) {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { dayView, indexDays, dueBox, running, catStats, fireAt, outOfQuiet, freeLabel, at, repeatFires, upcomingFires } from './days';
 import { repeatText } from './fmt';
-import { cleanData, cleanSaved, joinSameCats, DEFAULT_SETTINGS, SYNC_SPEC, type Category, type Item } from './plan';
+import { aliveItems, cleanData, cleanSaved, joinSameCats, DEFAULT_SETTINGS, SYNC_SPEC, type Category, type Item } from './plan';
 import { merge3 } from '@fuwa/core/merge';
 
 const S = DEFAULT_SETTINGS;
@@ -66,12 +66,12 @@ describe('one moment (an event with no end)', () => {
   });
   it('keeps having no end when read from outside', () => {
     const r = rel();
-    const out = cleanData({ cats: [], items: [r], settings: S });
-    expect(out.items[0].end).toBeUndefined();
-    expect(out.items[0].start).toBe('10:00');
-    expect(out.items[0].star).toBeUndefined();
-    const starred = cleanData({ cats: [], items: [{ ...r, id: 'j', star: true }, { ...r, id: 'k', end: '11:00', star: true }], settings: S });
-    expect(starred.items.map((x) => x.star)).toEqual([true, undefined]);
+    const out = aliveItems(cleanData({ cats: [], items: [r], settings: S }).items);
+    expect(out[0].end).toBeUndefined();
+    expect(out[0].start).toBe('10:00');
+    expect(out[0].star).toBeUndefined();
+    const starred = aliveItems(cleanData({ cats: [], items: [{ ...r, id: 'j', star: true }, { ...r, id: 'k', end: '11:00', star: true }], settings: S }).items);
+    expect(starred.map((x) => x.star)).toEqual([true, undefined]);
   });
   it('counts as an event with no hours', () => {
     const c: Category = { id: 'c', name: 'Games', color: '#9C7BA6', order: 0, mod: 0 };
@@ -134,24 +134,24 @@ describe('location', () => {
   const file = (data: ReturnType<typeof cleanData>) => JSON.parse(JSON.stringify({ v: 1, ...data, device: {} }));
   it('saves and loads an event with a location, and one without', () => {
     const located = cleanData({ items: [{ id: 'a', kind: 'event', day: '2026-12-04', title: 'Shift', location: ' Walmart #1234 ' }] });
-    expect(located.items[0].location).toBe('Walmart #1234');
+    expect(aliveItems(located.items)[0].location).toBe('Walmart #1234');
     expect(file(located).items[0].location).toBe('Walmart #1234');
-    expect(cleanSaved(file(located)).items[0].location).toBe('Walmart #1234');
+    expect(aliveItems(cleanSaved(file(located)).items)[0].location).toBe('Walmart #1234');
 
     const plain = cleanData({ items: [{ id: 'b', kind: 'event', day: '2026-12-04', title: 'Shift' }] });
-    expect(plain.items[0].location).toBeUndefined();
+    expect(aliveItems(plain.items)[0].location).toBeUndefined();
     expect(file(plain).items[0].location).toBeUndefined();
-    const back = cleanSaved(file(plain));
-    expect(back.items[0].location).toBeUndefined();
-    expect(back.items[0].title).toBe('Shift');
-    expect(back.items[0].start).toBe('09:00');
+    const back = aliveItems(cleanSaved(file(plain)).items);
+    expect(back[0].location).toBeUndefined();
+    expect(back[0].title).toBe('Shift');
+    expect(back[0].start).toBe('09:00');
   });
   it('drops a blank location, and one that is not on an event', () => {
     const d = cleanData({ items: [
       { id: 'a', kind: 'event', day: '2026-12-04', location: '   ' },
       { id: 'c', kind: 'due', day: '2026-12-04', location: 'Room 204' }
     ] });
-    expect(d.items.map((x) => x.location)).toEqual([undefined, undefined]);
+    expect(aliveItems(d.items).map((x) => x.location)).toEqual([undefined, undefined]);
   });
   it('syncs a location, and still syncs an event that has none', () => {
     const item = mk({ id: 'a', kind: 'event', day: '2026-12-04', title: 'Shift', mod: 1 });
@@ -169,8 +169,8 @@ describe('outside data', () => {
     const d = cleanData({ cats: [{ id: 'a', name: 'A', color: '#123456' }, { id: 'a', name: 'B' }, { name: 'no id' }], items: [{ id: 'x', kind: 'due', day: '2026-11-27', title: '<b>' }, { id: 'y', day: 'nope' }, { id: 'z', kind: 'span', day: '2026-11-27', endDay: '2026-11-01' }], settings: { barFrom: 99 } });
     expect(d.cats.map((c) => c.id)).toEqual(['a']);
     expect(d.items.map((i) => i.id)).toEqual(['x', 'z']);
-    expect(d.items[0].at).toBe('23:59');
-    expect(d.items[1].endDay).toBe('2026-11-27');
+    expect(aliveItems(d.items)[0].at).toBe('23:59');
+    expect(aliveItems(d.items)[1].endDay).toBe('2026-11-27');
     expect(d.settings.barFrom).toBe(12);
   });
 });
@@ -205,8 +205,8 @@ describe('reminders while it runs', () => {
       { id: 'a', kind: 'span', day: '2026-12-01', endDay: '2026-12-22', every: [{ days: [2, 2, 9, 'x'], weeks: 5, at: 'soon' }, { days: [] }] },
       { id: 'b', kind: 'event', day: '2026-12-01', every: [{ days: [2], weeks: 1, at: '09:00' }] }
     ] });
-    expect(d.items[0].every).toEqual([{ days: [2], weeks: 1, at: '09:00' }]);
-    expect(d.items[1].every).toBeUndefined();
+    expect(aliveItems(d.items)[0].every).toEqual([{ days: [2], weeks: 1, at: '09:00' }]);
+    expect(aliveItems(d.items)[1].every).toBeUndefined();
   });
 });
 

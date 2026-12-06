@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Sync: hear "where are you?" broadcasts from the other devices on the Wi-Fi (MainActivity, while open). -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Background sync checks that Wi-Fi is up. It does not open a server. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Reminders arrive on time. Google allows this for calendar apps. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -117,6 +119,12 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_due_info" />
         </receiver>
         <!-- Redraws the widgets for a new day: the midnight alarm, a clock or time-zone change, a restart, an update. -->
+        <!-- Optional background sync. Off until Settings turns it on. No notification. -->
+        <receiver android:name="app.fuwa.core.BackgroundSync$Tick" android:exported="false">
+            <intent-filter>
+                <action android:name="app.fuwa.core.BACKGROUND_SYNC" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".DayChange" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />

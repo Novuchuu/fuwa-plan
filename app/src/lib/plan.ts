@@ -10,9 +10,13 @@
  *   of the day. On one day with no times it's an all-day thing.
  *
  * Items made with "Copy to more days" share a `group`, so a change can go to all of them.
- * Every item and category has `mod` (ms of its last change) so sync can tell which change is newer.
+ * Every item and category has `mod` (ms of its last change) so an older app can still merge, and `_fuwa`
+ * (a version vector per field) so several devices can edit the same plan and meet on one result. A delete
+ * leaves a tombstone: `{ id, mod, _fuwa }`, which may have no day and no name. The device clock that orders
+ * those stamps lives on `device` and is not part of what syncs.
  */
 import { isDay, isHm, type Day } from '@fuwa/core/dates';
+import { alive, bury, isGone, touch, type Clock, type FuwaMeta, type Stamp } from '@fuwa/core/merge';
 
 export type Kind = 'event' | 'due' | 'span';
 export type Unit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
@@ -61,6 +65,8 @@ export interface Item {
   every?: Repeat[];
   group?: string;
   mod: number;
+  /** Version stamps for the fields this device changed. Kept through clean so sync can merge them. */
+  _fuwa?: FuwaMeta;
 }
 
 export interface Category {
@@ -72,6 +78,40 @@ export interface Category {
   archived?: boolean;
   order: number;
   mod: number;
+  /** Version stamps for the fields this device changed. Kept through clean so sync can merge them. */
+  _fuwa?: FuwaMeta;
+}
+
+/** A deleted item or category. It stays in the list so a later sync cannot bring it back. It has no day and no name. */
+export interface Tombstone {
+  id: string;
+  mod: number;
+  _fuwa: FuwaMeta;
+}
+
+export type PlanItem = Item | Tombstone;
+export type PlanCat = Category | Tombstone;
+
+/** What a person still sees. Tombstones stay in the saved list. */
+export function aliveItems(list: readonly PlanItem[]): Item[] {
+  return alive(list).filter(isLiveItem);
+}
+
+export function aliveCats(list: readonly PlanCat[]): Category[] {
+  return alive(list).filter(isLiveCat);
+}
+
+/** A row a delete has beaten. `isGone` wants an index signature these interfaces don't have. */
+export function rowGone(x: { id: string; mod?: number; _fuwa?: FuwaMeta }): boolean {
+  return isGone(x as { id: string; _fuwa?: FuwaMeta } & Record<string, unknown>);
+}
+
+function isLiveItem(x: PlanItem): x is Item {
+  return !rowGone(x) && isDay((x as Item).day) && ((x as Item).kind === 'event' || (x as Item).kind === 'due' || (x as Item).kind === 'span');
+}
+
+function isLiveCat(x: PlanCat): x is Category {
+  return !rowGone(x) && typeof (x as Category).name === 'string' && (x as Category).name.length > 0;
 }
 
 export interface Settings {
@@ -89,15 +129,32 @@ export interface Settings {
 
 /** What syncs between devices (and is in a backup). */
 export interface PlanData {
-  cats: Category[];
-  items: Item[];
+  cats: PlanCat[];
+  items: PlanItem[];
   settings: Settings;
 }
 
 /** Everything saved on this device. `device` never syncs. */
 export interface Saved extends PlanData {
   v: 1;
-  device: { lastBackup: number; scheduled: number[]; fired: string[]; news: string; seen: { later: string; ok: string }; welcomed: boolean };
+  device: {
+    lastBackup: number;
+    scheduled: number[];
+    fired: string[];
+    news: string;
+    seen: { later: string; ok: string };
+    welcomed: boolean;
+    /** Orders the next edit after everything this device has seen. Not synced. */
+    clock: Clock;
+    /** This device's id in those stamps. Not synced. Empty until the first load fills it. */
+    stamp: string;
+  };
+}
+
+/** A clock and device id for `touch` / `bury`. The caller keeps the clock afterwards (`ctx.clock`). */
+export interface StampAt {
+  clock: Clock;
+  device: string;
 }
 
 export const SYNC_SPEC = { lists: ['cats', 'items'] } as const;
@@ -179,23 +236,89 @@ function cleanRepeat(r: unknown): Repeat | null {
   return { days, weeks: o.weeks === 2 ? 2 : 1, at: isHm(o.at) ? o.at : '09:00' };
 }
 
-function cleanCat(c: unknown, i: number): Category | null {
-  if (!c || typeof c !== 'object') return null;
-  const o = c as Record<string, unknown>;
-  if (!okId(o.id)) return null;
-  const name = str(o.name, 40).trim();
-  if (!name) return null;
-  const out: Category = { id: o.id, name, color: okColor(o.color) ? o.color : PALETTE[9][0], order: num(o.order, 0, 9999, i), mod: num(o.mod, 0, 1e15, 0) };
-  const u = o.usual as Record<string, unknown> | undefined;
-  if (u && isHm(u.start) && isHm(u.end)) out.usual = { start: u.start, end: u.end };
-  if (o.archived === true) out.archived = true;
+function cleanStamp(v: unknown): Stamp | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.by !== 'string' || o.by.length > 40) return null;
+  if (typeof o.w !== 'number' || !Number.isFinite(o.w)) return null;
+  if (!o.v || typeof o.v !== 'object' || Array.isArray(o.v)) return null;
+  const vec: Record<string, number> = {};
+  for (const [k, n] of Object.entries(o.v as Record<string, unknown>)) {
+    if (Object.keys(vec).length >= 32) break;
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(k) || typeof n !== 'number' || !Number.isFinite(n) || n < 0) continue;
+    vec[k] = Math.min(n, 1e15);
+  }
+  if (!Object.keys(vec).length) return null;
+  return { v: vec, by: o.by, w: Math.min(Math.max(0, o.w), 1e15) };
+}
+
+/** Keep a row's version vector. Unknown shapes are dropped; a real stamp is kept as it was. */
+function cleanFuwa(v: unknown): FuwaMeta | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  const out: FuwaMeta = {};
+  const was = cleanStamp(o.was);
+  if (was) out.was = was;
+  if (o.rev && typeof o.rev === 'object' && !Array.isArray(o.rev)) {
+    const rev: Record<string, Stamp> = {};
+    for (const [k, stamp] of Object.entries(o.rev as Record<string, unknown>)) {
+      if (Object.keys(rev).length >= 40 || !/^[A-Za-z0-9_]{1,40}$/.test(k)) continue;
+      const s = cleanStamp(stamp);
+      if (s) rev[k] = s;
+    }
+    if (Object.keys(rev).length) out.rev = rev;
+  }
+  if (Array.isArray(o.del)) {
+    const del = o.del.map(cleanStamp).filter((s): s is Stamp => !!s).slice(0, 16);
+    if (del.length) out.del = del;
+  }
+  if (o.alt && typeof o.alt === 'object' && !Array.isArray(o.alt)) {
+    const alt: NonNullable<FuwaMeta['alt']> = {};
+    for (const [k, group] of Object.entries(o.alt as Record<string, unknown>)) {
+      if (Object.keys(alt).length >= 40 || !Array.isArray(group) || !/^[A-Za-z0-9_]{1,40}$/.test(k)) continue;
+      const kept = group
+        .map((a) => {
+          if (!a || typeof a !== 'object') return null;
+          const row = a as Record<string, unknown>;
+          const s = cleanStamp(row.s);
+          if (!s || !('v' in row)) return null;
+          return { s, v: row.v };
+        })
+        .filter((a): a is { s: Stamp; v: unknown } => !!a)
+        .slice(0, 8);
+      if (kept.length) alt[k] = kept;
+    }
+    if (Object.keys(alt).length) out.alt = alt;
+  }
+  if (!out.was && !out.rev && !out.del && !out.alt) return undefined;
   return out;
 }
 
-function cleanItem(x: unknown): Item | null {
+function cleanCat(c: unknown, i: number): PlanCat | null {
+  if (!c || typeof c !== 'object') return null;
+  const o = c as Record<string, unknown>;
+  if (!okId(o.id)) return null;
+  const mod = num(o.mod, 0, 1e15, 0);
+  const _fuwa = cleanFuwa(o._fuwa);
+  const name = str(o.name, 40).trim();
+  /* A tombstone has no name. Dropping it would let the category come back from an older device. */
+  if (!name) return _fuwa && rowGone({ id: o.id, mod, _fuwa }) ? { id: o.id, mod, _fuwa } : null;
+  const out: Category = { id: o.id, name, color: okColor(o.color) ? o.color : PALETTE[9][0], order: num(o.order, 0, 9999, i), mod };
+  const u = o.usual as Record<string, unknown> | undefined;
+  if (u && isHm(u.start) && isHm(u.end)) out.usual = { start: u.start, end: u.end };
+  if (o.archived === true) out.archived = true;
+  if (_fuwa) out._fuwa = _fuwa;
+  return out;
+}
+
+function cleanItem(x: unknown): PlanItem | null {
   if (!x || typeof x !== 'object') return null;
   const o = x as Record<string, unknown>;
-  if (!okId(o.id) || !isDay(o.day)) return null;
+  if (!okId(o.id)) return null;
+  const mod = num(o.mod, 0, 1e15, 0);
+  const _fuwa = cleanFuwa(o._fuwa);
+  /* A tombstone has no day. Dropping it would let the item come back from an older device. */
+  if (!isDay(o.day)) return _fuwa && rowGone({ id: o.id, mod, _fuwa }) ? { id: o.id, mod, _fuwa } : null;
   const kind: Kind = o.kind === 'due' || o.kind === 'span' ? o.kind : 'event';
   const out: Item = {
     id: o.id,
@@ -205,8 +328,9 @@ function cleanItem(x: unknown): Item | null {
     note: str(o.note, 4000),
     day: o.day,
     rem: Array.isArray(o.rem) ? (o.rem.map(cleanReminder).filter(Boolean) as Reminder[]).slice(0, 10) : [],
-    mod: num(o.mod, 0, 1e15, 0)
+    mod
   };
+  if (_fuwa) out._fuwa = _fuwa;
   if (okId(o.group)) out.group = o.group;
   if (kind === 'event') {
     out.start = isHm(o.start) ? o.start : '09:00';
@@ -252,8 +376,8 @@ export const sameName = (a: string, b: string): boolean => a.trim().replace(/\s+
  * had none. Archived categories are left alone (an old "School" archived on purpose stays separate).
  * Changes `d` in place; true when anything changed.
  */
-export function joinSameCats(d: PlanData, t = Date.now()): boolean {
-  const live = d.cats.filter((c) => !c.archived).sort((a, b) => (a.id < b.id ? -1 : 1));
+export function joinSameCats(d: PlanData, t = Date.now(), stamp?: StampAt): boolean {
+  const live = aliveCats(d.cats).filter((c) => !c.archived).sort((a, b) => (a.id < b.id ? -1 : 1));
   const into = new Map<string, Category>();
   for (let i = 0; i < live.length; i++) {
     if (into.has(live[i].id)) continue;
@@ -261,20 +385,37 @@ export function joinSameCats(d: PlanData, t = Date.now()): boolean {
   }
   if (!into.size) return false;
   for (const [id, keep] of into) {
-    const gone = d.cats.find((c) => c.id === id);
+    const gone = aliveCats(d.cats).find((c) => c.id === id);
     if (gone?.usual && !keep.usual) {
       keep.usual = { ...gone.usual };
-      keep.mod = t;
+      if (stamp) {
+        const next = touch(keep, { usual: keep.usual }, stamp.clock, stamp.device, t);
+        stamp.clock = next.clock;
+        Object.assign(keep, next.record);
+      } else keep.mod = t;
     }
   }
   for (const it of d.items) {
+    if (!isLiveItem(it)) continue;
     const keep = into.get(it.cat);
-    if (keep) {
+    if (!keep) continue;
+    if (stamp) {
+      const next = touch(it, { cat: keep.id }, stamp.clock, stamp.device, t);
+      stamp.clock = next.clock;
+      Object.assign(it, next.record);
+    } else {
       it.cat = keep.id;
       it.mod = t;
     }
   }
-  d.cats = d.cats.filter((c) => !into.has(c.id));
+  if (stamp) {
+    d.cats = d.cats.map((c) => {
+      if (!into.has(c.id) || !isLiveCat(c)) return c;
+      const next = bury(c, stamp.clock, stamp.device, t);
+      stamp.clock = next.clock;
+      return next.record as Tombstone;
+    });
+  } else d.cats = d.cats.filter((c) => !into.has(c.id));
   return true;
 }
 
@@ -305,7 +446,21 @@ export function cleanSaved(raw: unknown): Saved {
       /* The update banner's answers on this device: "Later" for a version, "OK" for an older device (fuwa-core UpdateBanner). */
       seen: { later: shortText((dev.seen as Record<string, unknown> | undefined)?.later), ok: shortText((dev.seen as Record<string, unknown> | undefined)?.ok) },
       /* False only on a new install that has not left the hello screen. Missing means this device already had a plan. */
-      welcomed: dev.welcomed === false ? false : true
+      welcomed: dev.welcomed === false ? false : true,
+      clock: cleanClock(dev.clock),
+      stamp: typeof dev.stamp === 'string' && /^[A-Za-z0-9]{4,16}$/.test(dev.stamp) ? dev.stamp : ''
     }
   };
+}
+
+function cleanClock(v: unknown): Clock {
+  const raw = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>).v : null;
+  const clock: Clock = { v: {} };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clock;
+  for (const [k, n] of Object.entries(raw as Record<string, unknown>)) {
+    if (Object.keys(clock.v).length >= 64) break;
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(k) || typeof n !== 'number' || !Number.isFinite(n) || n < 0) continue;
+    clock.v[k] = Math.min(n, 1e15);
+  }
+  return clock;
 }

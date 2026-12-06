@@ -5,13 +5,55 @@
 import { createSaver } from '@fuwa/core/saver.svelte';
 import { NEWS_VERSION } from './whatsNew';
 import { createSync } from '@fuwa/core/sync.svelte';
-import { merge3 } from '@fuwa/core/merge';
+import { bury, emptyClock, merge3, migrateMod, observe, same, touch } from '@fuwa/core/merge';
 import { pushBackup, inApp } from '@fuwa/core/native';
 import { today as todayDay, addDays, type Day } from '@fuwa/core/dates';
-import { cleanData, cleanSaved, joinSameCats, sameName, newId, starterCats, DEFAULT_SETTINGS, SYNC_SPEC, NO_CAT, tones, type Category, type Item, type PlanData, type Saved, type Settings } from './plan';
+import { aliveCats, aliveItems, cleanData, cleanSaved, joinSameCats, rowGone, sameName, newId, starterCats, DEFAULT_SETTINGS, SYNC_SPEC, NO_CAT, tones, type Category, type Item, type PlanData, type PlanItem, type Saved, type Settings, type StampAt } from './plan';
 import { incomingAsItem, planId, type Incoming } from './ics';
 
-export const P: Saved = $state({ v: 1, cats: [], items: [], settings: { ...DEFAULT_SETTINGS }, device: { lastBackup: 0, scheduled: [], fired: [], news: '', seen: { later: '', ok: '' }, welcomed: true } });
+const emptyDevice = (): Saved['device'] => ({ lastBackup: 0, scheduled: [], fired: [], news: '', seen: { later: '', ok: '' }, welcomed: true, clock: emptyClock(), stamp: '' });
+
+export const P: Saved = $state({ v: 1, cats: [], items: [], settings: { ...DEFAULT_SETTINGS }, device: emptyDevice() });
+
+/** The clock stays on this device. An id is chosen once and never synced. */
+function ensureStamp(): void {
+  if (!P.device.clock?.v) P.device.clock = emptyClock();
+  if (!P.device.stamp || P.device.stamp.startsWith('_')) P.device.stamp = newId().slice(0, 8);
+}
+
+function changedFields(old: object, next: object): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(old), ...Object.keys(next)]);
+  for (const k of keys) {
+    if (k === 'id' || k === 'mod' || k === '_fuwa') continue;
+    const a = (old as Record<string, unknown>)[k];
+    const b = (next as Record<string, unknown>)[k];
+    if (!same(a, b)) patch[k] = b === undefined ? null : b;
+  }
+  return patch;
+}
+
+function edited<T extends { id: string }>(record: T, patch: Record<string, unknown>): T {
+  ensureStamp();
+  const { record: next, clock } = touch($state.snapshot(record) as T, $state.snapshot(patch) as Record<string, unknown>, P.device.clock, P.device.stamp);
+  P.device.clock = clock;
+  return next;
+}
+
+function buried<T extends { id: string }>(record: T): T {
+  ensureStamp();
+  const { record: next, clock } = bury($state.snapshot(record) as T, P.device.clock, P.device.stamp);
+  P.device.clock = clock;
+  return next;
+}
+
+/** A new row, stamped on every field it starts with. */
+function born<T extends { id: string }>(record: T): T {
+  const { id, ...rest } = record as T & Record<string, unknown>;
+  delete rest.mod;
+  delete rest._fuwa;
+  return edited({ id } as T, rest);
+}
 
 /** Things the screens share that aren't saved. */
 export const ui = $state({ loaded: false, loadError: '', now: Date.now(), today: todayDay() });
@@ -34,16 +76,29 @@ export async function load(): Promise<void> {
   try {
     const text = await saver.load();
     if (text) {
-      Object.assign(P, cleanSaved(JSON.parse(text)));
+      const saved = cleanSaved(JSON.parse(text));
+      if (!saved.device.stamp) saved.device.stamp = newId().slice(0, 8);
+      const before = JSON.stringify({ cats: saved.cats, items: saved.items, stamp: saved.device.stamp });
+      /* Migrate the plain saved object. The live state is a proxy, and structuredClone cannot copy one. */
+      const migrated = migrateMod({ cats: saved.cats, items: saved.items, settings: saved.settings }, SYNC_SPEC);
+      const ctx: StampAt = { clock: observe(saved.device.clock, migrated, SYNC_SPEC), device: saved.device.stamp };
       /* Same-named categories from before 0.2 (one per paired device) become one. */
-      if (joinSameCats(P)) save();
+      const joined = joinSameCats(migrated, Date.now(), ctx);
+      saved.cats = migrated.cats;
+      saved.items = migrated.items;
+      saved.settings = migrated.settings;
+      saved.device.clock = ctx.clock;
+      const after = JSON.stringify({ cats: saved.cats, items: saved.items, stamp: saved.device.stamp });
+      Object.assign(P, saved);
+      if (joined || before !== after) save();
     }
     else if (!inApp() && location.search.includes('sample')) {
       const { samplePlan } = await import('./sample');
       Object.assign(P, samplePlan(todayDay()));
       save();
     } else {
-      P.cats = starterCats();
+      ensureStamp();
+      P.cats = starterCats().map((c) => born(c));
       /* A new install has nothing new to hear about, and still has the hello screen to see. */
       P.device.news = NEWS_VERSION;
       P.device.welcomed = false;
@@ -73,32 +128,36 @@ export function startClock(): () => void {
 
 /* ---------- categories ---------- */
 
-export const liveCats = (): Category[] => P.cats.filter((c) => !c.archived).sort((a, b) => a.order - b.order);
-export const catOf = (id: string): Category => P.cats.find((c) => c.id === id) ?? NO_CAT;
+export const liveCats = (): Category[] => aliveCats(P.cats).filter((c) => !c.archived).sort((a, b) => a.order - b.order);
+export const catOf = (id: string): Category => aliveCats(P.cats).find((c) => c.id === id) ?? NO_CAT;
 export const tonesOf = (id: string) => tones(catOf(id).color);
 
 /** Another category in use already has this name. */
-export const nameTaken = (name: string, exceptId = ''): Category | undefined => P.cats.find((c) => !c.archived && c.id !== exceptId && sameName(c.name, name));
+export const nameTaken = (name: string, exceptId = ''): Category | undefined => aliveCats(P.cats).find((c) => !c.archived && c.id !== exceptId && sameName(c.name, name));
 
 export function addCat(name: string, color: string): Category {
-  const c: Category = { id: newId(), name: name.trim().slice(0, 40) || 'New', color, order: Math.max(-1, ...P.cats.map((x) => x.order)) + 1, mod: Date.now() };
+  const order = Math.max(-1, ...aliveCats(P.cats).map((x) => x.order)) + 1;
+  const c = born({ id: newId(), name: name.trim().slice(0, 40) || 'New', color, order, mod: 0 });
   P.cats.push(c);
   save();
-  return P.cats[P.cats.length - 1];
+  return c;
 }
 
 export function updateCat(id: string, patch: Partial<Omit<Category, 'id'>>): void {
-  const c = P.cats.find((x) => x.id === id);
+  const c = aliveCats(P.cats).find((x) => x.id === id);
   if (!c) return;
-  Object.assign(c, patch, { mod: Date.now() });
-  if (patch.usual === undefined && 'usual' in patch) delete c.usual;
+  const full: Category = { ...c, ...patch };
+  if (patch.usual === undefined && 'usual' in patch) delete full.usual;
+  const next = edited(c, changedFields(c, full));
+  const i = P.cats.findIndex((x) => x.id === id);
+  if (i >= 0) P.cats[i] = next;
   save();
 }
 
 /* ---------- items ---------- */
 
-export const itemOf = (id: string): Item | undefined => P.items.find((x) => x.id === id);
-export const groupOf = (it: Item): Item[] => (it.group ? P.items.filter((x) => x.group === it.group).sort((a, b) => a.day.localeCompare(b.day)) : [it]);
+export const itemOf = (id: string): Item | undefined => aliveItems(P.items).find((x) => x.id === id);
+export const groupOf = (it: Item): Item[] => (it.group ? aliveItems(P.items).filter((x) => x.group === it.group).sort((a, b) => a.day.localeCompare(b.day)) : [it]);
 
 /**
  * Put events from a calendar file or an "Add to calendar" intent into the plan. The same event again updates
@@ -111,44 +170,55 @@ export function importIncoming(events: Incoming[], cat: string): { added: number
   let added = 0;
   let updated = 0;
   const touched = new Set<string>();
+  const place = (id: string, row: PlanItem) => {
+    const i = P.items.findIndex((x) => x.id === id);
+    if (i >= 0) P.items[i] = row;
+    else P.items.push(row);
+  };
   for (const ev of events) {
-    const id = planId(ev, P.items);
+    const id = planId(ev, aliveItems(P.items));
     if (touched.has(id)) continue;
     touched.add(id);
     const existing = P.items.find((x) => x.id === id);
-    const keepGroup = !!ev.group && ((groupCount.get(ev.group) ?? 0) > 1 || P.items.some((x) => x.group === ev.group));
+    const live = existing && !rowGone(existing) ? (existing as Item) : undefined;
+    const keepGroup = !!ev.group && ((groupCount.get(ev.group) ?? 0) > 1 || aliveItems(P.items).some((x) => x.group === ev.group));
     const next = incomingAsItem(ev, id, cat, t, keepGroup ? ev.group : undefined);
-    if (existing) {
-      next.rem = existing.rem.map((r) => ({ ...r }));
-      if (existing.every && next.kind === 'span') next.every = existing.every.map((e) => ({ ...e, days: [...e.days] }));
-      if (existing.star && next.kind === 'event' && !next.end) next.star = true;
-      if (next.kind === 'due' && ev.done && existing.done) next.done = existing.done;
-      const i = P.items.findIndex((x) => x.id === id);
-      P.items[i] = next;
+    if (live) {
+      next.rem = live.rem.map((r) => ({ ...r }));
+      if (live.every && next.kind === 'span') next.every = live.every.map((e) => ({ ...e, days: [...e.days] }));
+      if (live.star && next.kind === 'event' && !next.end) next.star = true;
+      if (next.kind === 'due' && ev.done && live.done) next.done = live.done;
+      const patch = changedFields(live, next);
+      place(id, Object.keys(patch).length ? edited(live, patch) : live);
       updated++;
+    } else if (existing) {
+      next.rem = P.settings.newRem ? [{ ...P.settings.newRem }] : [];
+      place(id, edited(existing, changedFields({}, next)));
+      added++;
     } else {
       next.rem = P.settings.newRem ? [{ ...P.settings.newRem }] : [];
-      P.items.push(next);
+      place(id, born(next));
       added++;
     }
   }
   const left = new Map<string, number>();
-  for (const it of P.items) if (it.group) left.set(it.group, (left.get(it.group) ?? 0) + 1);
-  for (const it of P.items) if (it.group && left.get(it.group) === 1) delete it.group;
+  for (const it of aliveItems(P.items)) if (it.group) left.set(it.group, (left.get(it.group) ?? 0) + 1);
+  for (const it of aliveItems(P.items)) {
+    if (it.group && left.get(it.group) === 1) place(it.id, edited(it, { group: null }));
+  }
   save();
   return { added, updated };
 }
 
 /** Add an item, and copies of it on `more` days (all sharing a group). Returns the first. */
 export function addItem(draft: Omit<Item, 'id' | 'mod'>, more: Day[] = []): Item {
-  const t = Date.now();
   const group = more.length ? newId() : undefined;
   const make = (day: Day): Item => {
-    const it: Item = { ...($state.snapshot(draft) as Omit<Item, 'id' | 'mod'>), id: newId(), day, mod: t };
+    const it: Item = { ...($state.snapshot(draft) as Omit<Item, 'id' | 'mod'>), id: newId(), day, mod: 0 };
     if (group) it.group = group;
     else delete it.group;
     if (it.kind === 'span' && draft.endDay) it.endDay = addDays(day, daysApart(draft.day, draft.endDay));
-    return it;
+    return born(it);
   };
   const first = make(draft.day);
   P.items.push(first, ...more.filter((d) => d !== draft.day).map(make));
@@ -165,23 +235,23 @@ const SHARED: (keyof Item)[] = ['title', 'cat', 'note', 'location', 'start', 'en
 
 /** Change one item; with `all`, the shared fields go to every copy in its group too. */
 export function updateItem(id: string, nextLive: Item, all = false): void {
-  const t = Date.now();
   const next = $state.snapshot(nextLive) as Item;
-  const i = P.items.findIndex((x) => x.id === id);
-  if (i < 0) return;
-  const old = P.items[i];
+  const old = itemOf(id);
+  if (!old) return;
+  const patch = changedFields(old, { ...next, id });
   if (all && old.group) {
-    for (const x of P.items) {
-      if (x.group !== old.group || x.id === id) continue;
-      for (const k of SHARED) {
-        const v = next[k];
-        if (v === undefined) delete (x as unknown as Record<string, unknown>)[k];
-        else (x as unknown as Record<string, unknown>)[k] = structuredClone(v);
+    const shared: Record<string, unknown> = {};
+    for (const k of SHARED) if (k in patch) shared[k] = patch[k];
+    if (Object.keys(shared).length) {
+      for (const x of aliveItems(P.items)) {
+        if (x.group !== old.group || x.id === id) continue;
+        const i = P.items.findIndex((row) => row.id === x.id);
+        if (i >= 0) P.items[i] = edited(x, shared);
       }
-      x.mod = t;
     }
   }
-  P.items[i] = { ...structuredClone(next), id, mod: t };
+  const i = P.items.findIndex((row) => row.id === id);
+  if (i >= 0 && Object.keys(patch).length) P.items[i] = edited(old, patch);
   save();
 }
 
@@ -189,42 +259,64 @@ export function updateItem(id: string, nextLive: Item, all = false): void {
 export function setCopyDays(id: string, add: Day[], remove: string[]): void {
   const it = itemOf(id);
   if (!it) return;
-  const t = Date.now();
-  if (add.length && !it.group) it.group = newId();
-  const base = $state.snapshot(it) as Item;
+  let current = it;
+  if (add.length && !it.group) {
+    current = edited(it, { group: newId() });
+    const i = P.items.findIndex((x) => x.id === id);
+    if (i >= 0) P.items[i] = current;
+  }
+  const base = $state.snapshot(current) as Item;
   for (const d of add) {
-    const c: Item = { ...structuredClone(base), id: newId(), day: d, mod: t };
+    const c: Item = { ...structuredClone(base), id: newId(), day: d, mod: 0 };
+    delete c._fuwa;
     if (c.kind === 'span' && base.endDay) c.endDay = addDays(d, daysApart(base.day, base.endDay));
     if (c.kind === 'due') delete c.done;
-    P.items.push(c);
+    P.items.push(born(c));
   }
-  P.items = P.items.filter((x) => !remove.includes(x.id));
-  it.mod = t;
+  for (const goneId of remove) {
+    const i = P.items.findIndex((x) => x.id === goneId);
+    const row = i >= 0 ? P.items[i] : undefined;
+    if (row && !rowGone(row)) P.items[i] = buried(row as Item);
+  }
   /* A group of one is no group. */
-  const left = P.items.filter((x) => x.group && x.group === it.group);
-  if (left.length === 1) delete left[0].group;
+  const left = aliveItems(P.items).filter((x) => x.group && x.group === current.group);
+  if (left.length === 1) {
+    const i = P.items.findIndex((x) => x.id === left[0].id);
+    if (i >= 0) P.items[i] = edited(left[0], { group: null });
+  }
   save();
 }
 
 export function deleteItems(ids: string[]): Item[] {
-  const gone = P.items.filter((x) => ids.includes(x.id)).map((x) => $state.snapshot(x) as Item);
-  P.items = P.items.filter((x) => !ids.includes(x.id));
+  const gone = aliveItems(P.items).filter((x) => ids.includes(x.id)).map((x) => $state.snapshot(x) as Item);
+  for (const id of ids) {
+    const i = P.items.findIndex((x) => x.id === id);
+    const row = i >= 0 ? P.items[i] : undefined;
+    if (row && !rowGone(row)) P.items[i] = buried(row as Item);
+  }
   save();
   return gone;
 }
 
 export function restoreItems(list: Item[]): void {
-  const have = new Set(P.items.map((x) => x.id));
-  P.items.push(...list.filter((x) => !have.has(x.id)).map((x) => ({ ...x, mod: Date.now() })));
+  for (const raw of list) {
+    const i = P.items.findIndex((x) => x.id === raw.id);
+    const row = i >= 0 ? P.items[i] : undefined;
+    const { id, ...fields } = $state.snapshot(raw) as Item;
+    delete (fields as { mod?: number }).mod;
+    delete (fields as { _fuwa?: unknown })._fuwa;
+    if (row && rowGone(row)) P.items[i] = edited(row, fields);
+    else if (!row) P.items.push(born({ ...raw, id }));
+  }
   save();
 }
 
 export function setDone(id: string, done: boolean): void {
   const it = itemOf(id);
   if (!it || it.kind !== 'due') return;
-  if (done) it.done = Date.now();
-  else delete it.done;
-  it.mod = Date.now();
+  const i = P.items.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  P.items[i] = edited(it, done ? { done: Date.now() } : { done: null });
   save();
 }
 
@@ -252,10 +344,14 @@ export function readBackup(text: string): PlanData {
 }
 
 export function restore(d: PlanData): void {
-  joinSameCats(d);
-  P.cats = d.cats;
-  P.items = d.items;
-  P.settings = d.settings;
+  ensureStamp();
+  const migrated = migrateMod(d, SYNC_SPEC);
+  const ctx: StampAt = { clock: P.device.clock, device: P.device.stamp };
+  joinSameCats(migrated, Date.now(), ctx);
+  P.device.clock = observe(ctx.clock, migrated, SYNC_SPEC);
+  P.cats = migrated.cats;
+  P.items = migrated.items;
+  P.settings = migrated.settings;
   save();
 }
 
@@ -267,23 +363,29 @@ export const S = createSync<PlanData>({
   clean: (text) => cleanData(JSON.parse(text)),
   merge: (base, mine, theirs) => {
     const out = merge3(base, mine, theirs, SYNC_SPEC);
+    ensureStamp();
+    const ctx: StampAt = { clock: P.device.clock, device: P.device.stamp };
     /* Both devices may have a "School" of their own: one is kept (the other device takes this result as is). */
-    joinSameCats(out);
+    joinSameCats(out, Date.now(), ctx);
+    P.device.clock = ctx.clock;
     return out;
   },
   apply: (d) => {
     P.cats = d.cats;
     P.items = d.items;
     P.settings = d.settings;
+    ensureStamp();
+    P.device.clock = observe(P.device.clock, d, SYNC_SPEC);
   },
   saveNow: () => saver.saveNow(),
   onChange: (f) => saver.onChange(f),
   describe: (before, after) => {
-    const had = new Set(before.items.map((x) => x.id));
-    const added = after.items.filter((x) => !had.has(x.id)).length;
-    const was = new Map(before.items.map((x) => [x.id, x.mod]));
-    const changed = after.items.filter((x) => was.has(x.id) && was.get(x.id) !== x.mod).length;
-    const gone = before.items.length + added - after.items.length;
+    const had = new Set(aliveItems(before.items).map((x) => x.id));
+    const now = aliveItems(after.items);
+    const added = now.filter((x) => !had.has(x.id)).length;
+    const was = new Map(aliveItems(before.items).map((x) => [x.id, x.mod]));
+    const changed = now.filter((x) => was.has(x.id) && was.get(x.id) !== x.mod).length;
+    const gone = aliveItems(before.items).length + added - now.length;
     return [added ? `${added} new` : '', changed ? `${changed} changed` : '', gone > 0 ? `${gone} removed` : ''].filter(Boolean).join(' · ');
   }
 });

@@ -1,6 +1,6 @@
 [package]
 name = "fuwa-plan"
-version = "0.3.0"
+version = "0.4.0"
 description = "A soft planner for shifts, gigs, classes and due dates"
 authors = ["Novuchuu"]
 edition = "2024"
@@ -24,8 +24,12 @@ tauri-plugin-clipboard-manager = "2"
 # One download, when the person taps a webcal link and asks. rustls with ring, so this builds without OpenSSL or cmake.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-# Saving, backups and Wi-Fi sync, shared by the Fuwa apps (Documents\fuwa-core, next to this app).
+# Saving, backups and Wi-Fi sync, shared by the Fuwa apps (fuwa-core 0.10.0, next to this app).
 fuwa-core = { path = "../../../fuwa-core/rust" }
+
+[[bin]]
+name = "fuwa-syncd"
+path = "src/bin/fuwa-syncd.rs"
 
 [target.'cfg(windows)'.dependencies]
 # The tray icon (pc.rs).
@@ -39,9 +43,13 @@ opt-level = 2
 panic = "abort"
 strip = true
 
-# Phones only: the phone's own haptics.
+# Phones only: the phone's own haptics, and the background-sync alarm (no notification).
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 tauri-plugin-haptics = "2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
 
 # Computers only: one copy of the app at a time.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

@@ -1,10 +1,11 @@
 <script lang="ts">
   import Sheet from '@fuwa/core/ui/Sheet.svelte';
   import SyncPage from '@fuwa/core/ui/SyncPage.svelte';
+  import McpSettings from '@fuwa/core/ui/McpSettings.svelte';
   import { onMount } from 'svelte';
   import { allowNotifications, saveFile, onDesktopApp, openBackups, updateInfo, updateStart, type UpdateInfo } from '@fuwa/core/native';
   import { addDays, clock, isDay, today } from '@fuwa/core/dates';
-  import type { Reminder } from '../plan';
+  import { aliveCats, type Reminder } from '../plan';
   import { P, S, ui, setSettings, backupText, readBackup, restore, updateCat, save, saver, tonesOf } from '../store.svelte';
   import { calendarIcs, itemsInRange, parseIcs } from '../ics';
   import { calendarCsv, calendarJson } from '../export';
@@ -24,7 +25,7 @@
   const sync = $derived(S.sync);
   const peersText = $derived(sync.peers.length ? sync.peers.map((p) => (p.kind === 'phone' ? 'Phone' : p.kind === 'pc' ? 'PC' : p.name)).join(' · ') : 'None');
   const hour = (h: number) => (h === 0 || h === 24 ? '12 AM' : h === 12 ? '12 PM' : h < 12 ? `${h} AM` : `${h - 12} PM`);
-  const archived = $derived(P.cats.filter((c) => c.archived));
+  const archived = $derived(aliveCats(P.cats).filter((c) => c.archived));
   const lastBackup = $derived(P.device.lastBackup ? (new Date(P.device.lastBackup).toDateString() === new Date().toDateString() ? 'today' : new Date(P.device.lastBackup).toLocaleDateString([], { month: 'short', day: 'numeric' })) : 'never');
 
   async function toggleNotify(on: boolean) {
@@ -185,6 +186,7 @@
     {#if upd}{@render row('Updates', upd.newer ? 'Ready' : `Built ${when(upd.built)}`, 'update')}{/if}
     {@render row('Version', __APP_VERSION__, () => {})}
   </div>
+  <McpSettings />
 </div>
 
 <Sheet open={open === 'sync'} onclose={close} label="Sync">

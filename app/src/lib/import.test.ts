@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calendarIcs, parseIcs, type IcsRange } from './ics';
-import type { Item } from './plan';
+import { aliveItems, type Item } from './plan';
 import { P, importIncoming } from './store.svelte';
 
 const all: IcsRange = { from: '2026-01-01', to: '2026-12-31', events: true, dues: true, spans: true };
@@ -14,11 +14,11 @@ describe('importing again', () => {
     const once = importIncoming([ev], 'school');
     expect(once).toEqual({ added: 0, updated: 1 });
     expect(P.items).toHaveLength(1);
-    expect(P.items[0]).toMatchObject({ id: 'shift1', title: 'Walmart', start: '13:00', end: '22:00', location: 'Back lot', rem: [{ n: 1, unit: 'hours' }] });
+    expect(aliveItems(P.items)[0]).toMatchObject({ id: 'shift1', title: 'Walmart', start: '13:00', end: '22:00', location: 'Back lot', rem: [{ n: 1, unit: 'hours' }] });
     const twice = importIncoming([{ ...ev, title: 'Walmart late' }], 'school');
     expect(twice).toEqual({ added: 0, updated: 1 });
     expect(P.items).toHaveLength(1);
-    expect(P.items[0].title).toBe('Walmart late');
+    expect(aliveItems(P.items)[0].title).toBe('Walmart late');
   });
 
   it('updates each day of a weekly run instead of adding copies', () => {
@@ -27,7 +27,7 @@ describe('importing again', () => {
     const events = parseIcs(calendarIcs({ cats, items: made.map((it) => ({ ...it, title: 'Walmart' })) }, all)).events;
     importIncoming(events, 'school');
     expect(P.items.map((it) => it.id).sort()).toEqual(['e0', 'e1', 'e2']);
-    expect(P.items.every((it) => it.title === 'Walmart' && it.group === 'g1')).toBe(true);
+    expect(aliveItems(P.items).every((it) => it.title === 'Walmart' && it.group === 'g1')).toBe(true);
     importIncoming(events, 'school');
     expect(P.items).toHaveLength(3);
   });

@@ -3,7 +3,7 @@
   import Sheet from '@fuwa/core/ui/Sheet.svelte';
   import { whenText } from '../fmt';
   import { incomingAsItem, incomingFromIntent, parseIcs, planId, webcalHost, type ImportBatch, type Incoming } from '../ics';
-  import { sameName } from '../plan';
+  import { aliveItems, sameName } from '../plan';
   import { inbox, type ImportOffer } from '../inbox.svelte';
   import { toast } from '../nav.svelte';
   import { P, importIncoming, itemOf, liveCats, tonesOf } from '../store.svelte';
@@ -28,7 +28,7 @@
   const chosen = $derived(events.filter((ev) => picked.includes(keyOf(ev))));
   const many = $derived(events.length > 1);
   const host = $derived(offer.kind === 'webcal' ? webcalHost(offer.url) : '');
-  const exists = (ev: Incoming) => !!itemOf(planId(ev, P.items));
+  const exists = (ev: Incoming) => !!itemOf(planId(ev, aliveItems(P.items)));
   const updates = $derived(chosen.filter(exists).length);
 
   $effect(() => {
@@ -41,7 +41,7 @@
       const hit = liveCats().find((c) => sameName(c.name, names[0]));
       if (hit) return hit.id;
     }
-    const ids = list.map((e) => itemOf(planId(e, P.items))?.cat).filter((id): id is string => id !== undefined);
+    const ids = list.map((e) => itemOf(planId(e, aliveItems(P.items)))?.cat).filter((id): id is string => id !== undefined);
     if (ids.length && ids.every((id) => id === ids[0])) return ids[0];
     return liveCats()[0]?.id ?? '';
   }
