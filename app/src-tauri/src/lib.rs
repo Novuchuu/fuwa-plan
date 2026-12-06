@@ -90,6 +90,81 @@ fn show_saved() -> bool {
     files::show_last()
 }
 
+/// Percent-encoding for one query value, the same set encodeURIComponent leaves alone.
+fn encode_task(task: &str) -> String {
+    const OK: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()";
+    let mut out = String::new();
+    for b in task.as_bytes() {
+        if OK.as_bytes().contains(b) {
+            out.push(*b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Whether this computer has an app registered for fuwa-focus://. Checked first so a missing app does not
+/// raise the system "pick an app" dialog; the page says so itself.
+fn focus_installed() -> bool {
+    #[cfg(windows)]
+    {
+        ["HKCU\\Software\\Classes\\fuwa-focus", "HKLM\\Software\\Classes\\fuwa-focus"]
+            .iter()
+            .any(|key| std::process::Command::new("reg").args(["query", key]).output().map(|o| o.status.success()).unwrap_or(false))
+    }
+    #[cfg(not(windows))]
+    {
+        std::process::Command::new("xdg-mime")
+            .args(["query", "default", "x-scheme-handler/fuwa-focus"])
+            .output()
+            .map(|o| o.status.success() && !String::from_utf8_lossy(&o.stdout).trim().is_empty())
+            .unwrap_or(false)
+    }
+}
+
+/// Open Fuwa Focus on this task (`fuwa-focus://start?task=`). False when it is not installed. Local only.
+#[tauri::command]
+fn open_focus(task: String) -> bool {
+    let task: String = task.chars().take(120).collect();
+    if task.is_empty() || !focus_installed() {
+        return false;
+    }
+    let url = format!("fuwa-focus://start?task={}", encode_task(&task));
+    #[cfg(windows)]
+    {
+        // rundll32, not cmd: cmd would treat %20 as an environment variable.
+        std::process::Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", &url]).spawn().is_ok()
+    }
+    #[cfg(not(windows))]
+    {
+        std::process::Command::new("xdg-open").arg(&url).spawn().is_ok()
+    }
+}
+
+/// Save a calendar the person asked for, through the system save dialog. Empty when they cancel.
+#[tauri::command]
+async fn save_ics(app: tauri::AppHandle, name: String, data: String) -> Result<String, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let name = files::safe_name(&name).ok_or("not a file name this app writes")?.to_string();
+    if !name.to_ascii_lowercase().ends_with(".ics") {
+        return Err("not a calendar file".into());
+    }
+    if data.is_empty() || data.len() > files::MAX_BYTES || !data.starts_with("BEGIN:VCALENDAR") {
+        return Err("not a calendar".into());
+    }
+    let picked = app.dialog().file().set_title("Export calendar").set_file_name(&name).add_filter("iCalendar", &["ics"]).blocking_save_file();
+    let Some(file) = picked else {
+        return Ok(String::new());
+    };
+    let mut path = file.into_path().map_err(|_| "pick a file on this device".to_string())?;
+    if path.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case("ics")) != Some(true) {
+        path.set_extension("ics");
+    }
+    std::fs::write(&path, data.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     fuwa_core::configure(fuwa_core::AppInfo {
@@ -123,6 +198,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // Listen for paired devices (only once one is paired). Phones too, for phone-to-phone sync.
             sync::start(app.handle());
@@ -173,8 +249,22 @@ pub fn run() {
             save_backup,
             open_backups,
             save_file,
-            show_saved
+            show_saved,
+            open_focus,
+            save_ics
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod focus_url {
+    use super::encode_task;
+
+    #[test]
+    fn encodes_a_task_the_way_a_link_does() {
+        assert_eq!(encode_task("Lab 4"), "Lab%204");
+        assert_eq!(encode_task("a/b"), "a%2Fb");
+        assert_eq!(encode_task("Café"), "Caf%C3%A9");
+    }
 }

@@ -11,6 +11,15 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.2.0',
+    items: [
+      { icon: '🌸', title: 'Hello', text: 'A new install says hello, and the example categories can stay or go.' },
+      { icon: '✦', title: 'Focus on this', text: 'A due item can open Fuwa Focus with its name already filled in.' },
+      { icon: '📅', title: 'Calendar file', text: 'Settings can save an .ics of the days you pick, for another calendar.' },
+      { icon: '📍', title: 'A place', text: 'An event can have a location.' }
+    ]
+  },
+  {
     v: '0.1.2',
     items: [
       { icon: '🩹', title: 'Opens again', text: 'Fuwa Plan no longer closes the moment it launches on Android.' }

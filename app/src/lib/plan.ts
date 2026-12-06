@@ -97,7 +97,7 @@ export interface PlanData {
 /** Everything saved on this device. `device` never syncs. */
 export interface Saved extends PlanData {
   v: 1;
-  device: { lastBackup: number; scheduled: number[]; fired: string[]; news: string; seen: { later: string; ok: string } };
+  device: { lastBackup: number; scheduled: number[]; fired: string[]; news: string; seen: { later: string; ok: string }; welcomed: boolean };
 }
 
 export const SYNC_SPEC = { lists: ['cats', 'items'] } as const;
@@ -303,7 +303,9 @@ export function cleanSaved(raw: unknown): Saved {
       /* The newest "What's new" this device has seen (whatsNew.ts). */
       news: typeof dev.news === 'string' && /^[0-9.]{1,16}$/.test(dev.news) ? dev.news : '',
       /* The update banner's answers on this device: "Later" for a version, "OK" for an older device (fuwa-core UpdateBanner). */
-      seen: { later: shortText((dev.seen as Record<string, unknown> | undefined)?.later), ok: shortText((dev.seen as Record<string, unknown> | undefined)?.ok) }
+      seen: { later: shortText((dev.seen as Record<string, unknown> | undefined)?.later), ok: shortText((dev.seen as Record<string, unknown> | undefined)?.ok) },
+      /* False only on a new install that has not left the hello screen. Missing means this device already had a plan. */
+      welcomed: dev.welcomed === false ? false : true
     }
   };
 }

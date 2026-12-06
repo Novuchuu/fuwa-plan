@@ -1,5 +1,5 @@
-//! Saving a file the person asked for: a shared companion or sound (.fuwa), a full backup (.json), or notes
-//! exported as Markdown, plain text or Org (.md, .txt, .org).
+//! Saving a file the person asked for: a shared companion or sound (.fuwa), a full backup (.json), notes
+//! exported as Markdown, plain text or Org (.md, .txt, .org), or a calendar (.ics).
 //! It goes into their Downloads folder, under a name this module checks, and never over an existing file.
 //! Only the last saved file can be shown in the file manager, so the page cannot ask to open any other path.
 
@@ -12,7 +12,7 @@ pub const MAX_BYTES: usize = 160_000_000;
 static LAST: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 /// The only kinds of file the page may save.
-const ENDINGS: [&str; 5] = [".fuwa", ".json", ".md", ".txt", ".org"];
+const ENDINGS: [&str; 6] = [".fuwa", ".json", ".md", ".txt", ".org", ".ics"];
 
 /// A plain file name: letters, digits, spaces, dots, dashes and underscores, ending in one of `ENDINGS`.
 /// Anything else is refused rather than cleaned, so a strange name is a bug to fix, not a file to write.
@@ -73,6 +73,7 @@ mod tests {
     fn names() {
         assert!(safe_name("kiri.fuwa").is_some());
         assert!(safe_name("Fuwa Plan backup 2026-11-19.json").is_some());
+        assert!(safe_name("Fuwa Plan 2026-12-06.ics").is_some());
         for ok in ["fuwa-notes-piano-2026-11-20.md", "fuwa-notes-all-2026-11-20.txt", "fuwa-notes-school.org"] {
             assert!(safe_name(ok).is_some(), "{ok}");
         }

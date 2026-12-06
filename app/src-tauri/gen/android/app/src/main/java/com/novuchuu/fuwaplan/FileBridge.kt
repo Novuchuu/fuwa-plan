@@ -11,19 +11,20 @@ import androidx.core.content.FileProvider
 import java.io.File
 
 /**
- * Fuwa Plan: lets the page hand a finished file to Android, for sharing a companion or sound (.fuwa) and
- * for full backups (.json), and for exported notes (.md, .txt, .org). The page calls window.FuwaFiles.send(...) or window.FuwaFiles.save(...)
+ * Fuwa Plan: lets the page hand a finished file to Android, for sharing a companion or sound (.fuwa),
+ * full backups (.json), exported notes (.md, .txt, .org), and a calendar (.ics). The page calls window.FuwaFiles.send(...) or window.FuwaFiles.save(...)
  * (see src/lib/native.ts). The web view only ever shows the app's own pages, and this can do two things:
  * open the share menu with one file, or put one file in Downloads/Fuwa Plan. It cannot read anything.
  */
 class FileBridge(private val activity: Activity) {
   private val maxChars = 160_000_000
-  private val okName = Regex("^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,85}\\.(fuwa|json|md|txt|org)$")
+  private val okName = Regex("^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,85}\\.(fuwa|json|md|txt|org|ics)$")
 
-  /** Exported notes are text, so other apps (notes, mail, editors) can open them; everything else is a plain file. */
+  /** Exported notes are text, a calendar is a calendar, and everything else is a plain file. */
   private fun mimeOf(name: String): String = when (name.substringAfterLast('.')) {
     "md" -> "text/markdown"
     "txt", "org" -> "text/plain"
+    "ics" -> "text/calendar"
     else -> "application/octet-stream"
   }
 

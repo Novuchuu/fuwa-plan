@@ -13,10 +13,14 @@
     <!-- "Update from the PC" hands an update to Android's installer, which asks first (UpdateInstaller.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- "Focus on this in Fuwa Focus": see whether the other Fuwa apps are installed (AppLinks.kt). -->
+    <!-- "Focus on this": see whether the other Fuwa apps are installed, and open fuwa-focus:// (AppLinks.kt). -->
     <queries>
         <package android:name="app.fuwafocus" />
         <package android:name="app.fuwanote" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="fuwa-focus" />
+        </intent>
     </queries>
 
     <!-- AndroidTV support -->

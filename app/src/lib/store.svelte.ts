@@ -10,7 +10,7 @@ import { pushBackup, inApp } from '@fuwa/core/native';
 import { today as todayDay, addDays, type Day } from '@fuwa/core/dates';
 import { cleanData, cleanSaved, joinSameCats, sameName, newId, starterCats, DEFAULT_SETTINGS, SYNC_SPEC, NO_CAT, tones, type Category, type Item, type PlanData, type Saved, type Settings } from './plan';
 
-export const P: Saved = $state({ v: 1, cats: [], items: [], settings: { ...DEFAULT_SETTINGS }, device: { lastBackup: 0, scheduled: [], fired: [], news: '', seen: { later: '', ok: '' } } });
+export const P: Saved = $state({ v: 1, cats: [], items: [], settings: { ...DEFAULT_SETTINGS }, device: { lastBackup: 0, scheduled: [], fired: [], news: '', seen: { later: '', ok: '' }, welcomed: true } });
 
 /** Things the screens share that aren't saved. */
 export const ui = $state({ loaded: false, loadError: '', now: Date.now(), today: todayDay() });
@@ -43,8 +43,9 @@ export async function load(): Promise<void> {
       save();
     } else {
       P.cats = starterCats();
-      /* A new install has nothing new to hear about. */
+      /* A new install has nothing new to hear about, and still has the hello screen to see. */
       P.device.news = NEWS_VERSION;
+      P.device.welcomed = false;
       save();
     }
   } catch (e) {
