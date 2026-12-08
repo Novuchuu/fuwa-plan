@@ -1,0 +1,13 @@
+---
+description: Fuwa Plan — local-first planner; read AGENTS.md before exploring the tree.
+alwaysApply: true
+---
+
+- Read `AGENTS.md` at the repo root first; update it when commands, CI, or layout change.
+- Fuwa is local-first: device-to-device sync only — no telemetry, accounts, or cloud APIs.
+- Never commit, print, or create signing keys, keystores, or passwords; release signing stays on Novu's PC via fuwa-dev.
+- Keep `fuwa-core` as the sibling checkout (`../../fuwa-core`); run `npm ci` in both `app/` and `fuwa-core/`.
+- Before opening a PR, run `npm run verify` in `app/` and `cargo check` in `app/src-tauri` (same as CI).
+- Prefer small, focused diffs; match existing Svelte/Rust style and thin Tauri commands over fuwa-core.
+- New screens use `app/src/app.css` tokens, unique per-component classes, styled text only, and 412px layout check.
+- Do not re-point sync ports, `fuwaplan://` pairing, or CSP `connect-src` to add network features.
