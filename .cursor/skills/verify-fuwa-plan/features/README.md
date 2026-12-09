@@ -6,7 +6,7 @@ This directory is the maintained source for verifying what a person can do in Fu
 
 - Launch Plan with `control-plan.mjs launch` so the page is `http://localhost:1430/` and the profile is a new directory under `$TMPDIR/fuwa-plan-verify/data`.
 - The daily data dir (`com.novuchuu.fuwaplan`, including `backups/`) must be unchanged. `control-plan.mjs doctor` reports `dailyUntouched: true`.
-- A fresh profile has the seven starter categories (Walmart, Rhino gig, School, Games, Charity, Holidays, Fun) and no items. Coming up shows `Nothing due. Nice.`
+- A fresh profile has the seven starter categories (Work, Gigs, School, Games, Charity, Holidays, Fun) and no items. Coming up shows `Nothing due. Nice.`
 - Do not open `/?sample`.
 - Never drive an instance that was not started by this verification run. Port 1430 is exclusive.
 

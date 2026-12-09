@@ -207,7 +207,7 @@ export const newId = (): string => Math.random().toString(36).slice(2, 10) + now
 export function starterCats(): Category[] {
   const t = now();
   const mk = (name: string, i: number, usual?: { start: string; end: string }): Category => ({ id: newId(), name, color: PALETTE[i][0], order: i, mod: t, ...(usual ? { usual } : {}) });
-  return [mk('Walmart', 0, { start: '13:00', end: '22:00' }), mk('Rhino gig', 1), mk('School', 2), mk('Games', 3), mk('Charity', 4), mk('Holidays', 5), mk('Fun', 6)];
+  return [mk('Work', 0, { start: '13:00', end: '22:00' }), mk('Gigs', 1), mk('School', 2), mk('Games', 3), mk('Charity', 4), mk('Holidays', 5), mk('Fun', 6)];
 }
 
 /* ---------- checking data from outside ---------- */
@@ -370,7 +370,7 @@ export function cleanSettings(s: unknown): Settings {
 export const sameName = (a: string, b: string): boolean => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /**
- * Categories in use with the same name become one (every new install makes its own Walmart, School, …, so
+ * Categories in use with the same name become one (every new install makes its own Work, School, …, so
  * pairing devices used to leave two or three of each). The one kept is the one with the lowest id, so every
  * device picks the same one on its own; its items move over, and it takes a usual time from the others if it
  * had none. Archived categories are left alone (an old "School" archived on purpose stays separate).

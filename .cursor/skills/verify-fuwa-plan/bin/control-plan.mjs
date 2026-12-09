@@ -243,7 +243,7 @@ The daily data dir (${DAILY}, including backups/) is never the profile. If it ch
   control-plan doctor
   control-plan browser click --role button --name "Add"
   control-plan browser fill --role textbox --name "Name" --value "Verify shift"
-  control-plan browser wait --text "Walmart's usual time, filled in for you"
+  control-plan browser wait --text "Work's usual time, filled in for you"
   control-plan browser wait --role button --name "Verify shift"
   control-plan browser press --key ArrowRight
   control-plan browser reload
@@ -699,14 +699,14 @@ async function engine() {
     await page.getByRole('button', { name: 'Start with these', exact: true }).click({ timeout: 30000 });
     await page.getByRole('button', { name: 'Add', exact: true }).waitFor({ state: 'visible', timeout: 30000 });
     await page.getByText('Nothing due. Nice.', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
-    await page.waitForFunction(() => (localStorage.getItem('fuwa-plan') || '').includes('Walmart'), null, { timeout: 10000 });
+    await page.waitForFunction(() => (localStorage.getItem('fuwa-plan') || '').includes('Work'), null, { timeout: 10000 });
     if ((await page.title()) !== TITLE) throw new Error(`document title is ${JSON.stringify(await page.title())}`);
     const here = new URL(page.url());
     if (here.hostname !== 'localhost' || here.port !== '1430') throw new Error(`landed on ${page.url()} instead of ${PAGE_URL}`);
     if (here.search.includes('sample')) throw new Error('refusing ?sample. A sample plan is not an empty data dir.');
     if (pageErrors.length) throw new Error(`page error: ${pageErrors.join('; ')}`);
     assertDaily(dailyBefore, 'ready');
-    const ready = 'Coming up is usable: the hello screen was accepted with the example categories, Add is visible, Nothing due. Nice. is showing, and Walmart is stored in the isolated profile.';
+    const ready = 'Coming up is usable: the hello screen was accepted with the example categories, Add is visible, Nothing due. Nice. is showing, and Work is stored in the isolated profile.';
     const run = {
       pid: process.pid,
       vitePid: vite.pid,

@@ -34,7 +34,7 @@ In `nix-config/flake.nix`, add the input and the module:
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     fuwa-plan = {
-      url = "path:/home/novuchuu/fuwa-plan"; # or github:Novuchuu/fuwa-plan
+      url = "path:/home/you/fuwa-plan"; # or github:Novuchuu/fuwa-plan
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.fuwa-core.follows = "fuwa-core"; # optional: pin core with your config
     };
@@ -44,7 +44,7 @@ In `nix-config/flake.nix`, add the input and the module:
   };
 
   outputs = inputs: {
-    nixosConfigurations.dango = inputs.nixpkgs.lib.nixosSystem {
+    nixosConfigurations.mypc = inputs.nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
         ./configuration.nix
@@ -58,7 +58,7 @@ In `nix-config/flake.nix`, add the input and the module:
 
 Then rebuild as usual:
 
-    sudo nixos-rebuild switch --flake /etc/nixos#dango
+    sudo nixos-rebuild switch --flake /etc/nixos#mypc
 
 Fuwa Plan then shows up in your launcher (fuzzel) and as the command `fuwa-plan`.
 
@@ -69,7 +69,7 @@ ports, use `{ programs.fuwa-plan = { enable = true; openFirewall = false; }; }`.
 
     cd ~/fuwa-plan && git pull
     cd /etc/nixos && sudo nix flake update fuwa-plan
-    sudo nixos-rebuild switch --flake /etc/nixos#dango
+    sudo nixos-rebuild switch --flake /etc/nixos#mypc
 
 ## Without the module
 
