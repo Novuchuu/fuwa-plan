@@ -4,7 +4,7 @@ Add saves a shift or a due item onto the plan. A shift is an event in a category
 
 ## Sub-features
 
-- `add-shift` saves a shift for today from Add, using Walmart's usual time.
+- `add-shift` saves a shift for today from Add, using Work's usual time.
 - `add-due` saves a due item for today from Add.
 - `add-persist` shows the saved item again after a reload.
 - `add-stored` keeps the item in the isolated profile's saved plan.
@@ -22,7 +22,7 @@ Preconditions:
 - Coming up is showing. No item is named `Verify shift` or `Verify due`.
 
 - **Open New.** Choose `Add`. Run `.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser click --role button --name "Add" --exact`. A dialog named `New` appears.
-- **Shift is the default.** Walmart is the selected category and it has a usual time, so this event is a shift. Run `.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser wait --text "Walmart's usual time, filled in for you"`.
+- **Shift is the default.** Work is the selected category and it has a usual time, so this event is a shift. Run `.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser wait --text "Work's usual time, filled in for you"`.
 - **Name the shift.** Run `.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser fill --role textbox --name "Name" --value "Verify shift"`. The `Save` button enables.
 - **Save.** Run `.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser click --role button --name "Save" --exact`. The dialog closes.
 - **See it.** Run `.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser wait --role button --name "Verify shift"`. Today's card has one button whose name contains `Verify shift`.
@@ -47,7 +47,7 @@ Due item, from the same baseline (no `Verify due` yet):
 - `Add` is on screen before the plan has loaded. Wait until doctor passes, or until `Nothing due. Nice.` is visible on a fresh profile. Saving during the blank load has no category.
 - The save is batched. `storage` waits for the title. A reload issued before that wait loses the item.
 - `/?sample` fills a demo plan. It is not this journey.
-- Walmart's usual time is 1:00 PM to 10:00 PM (`13:00`–`22:00`). A category without a usual time still saves an event, at 9:00–10:00 AM. Assert start and end, not only the title.
+- Work's usual time is 1:00 PM to 10:00 PM (`13:00`–`22:00`). A category without a usual time still saves an event, at 9:00–10:00 AM. Assert start and end, not only the title.
 - The stored title is trimmed.
 - The button name for the shift is `Verify shift, until 10 PM`. The command's name `Verify shift` matches that single button.
 - The due row's exact name is `Verify due, due 11:59 PM`. The due box row is longer (it includes the weekday). Without `--exact`, one name matches both.

@@ -6,7 +6,7 @@ const settings = DEFAULT_SETTINGS;
 const day = '2026-12-06';
 
 function item(id: string, extra: Partial<Item> = {}): Item {
-  return { id, kind: 'event', title: 'Shift', cat: 'wal', note: '', day, start: '13:00', end: '22:00', rem: [], mod: 10, ...extra };
+  return { id, kind: 'event', title: 'Shift', cat: 'wrk', note: '', day, start: '13:00', end: '22:00', rem: [], mod: 10, ...extra };
 }
 
 function plan(items: Item[], cats: Category[] = []): PlanData {
@@ -74,7 +74,7 @@ function seen(d: Dev) {
 }
 
 describe('many devices', () => {
-  const cat = (): Category => ({ id: 'wal', name: 'Walmart', color: '#9BB9CE', order: 0, mod: 10 });
+  const cat = (): Category => ({ id: 'wrk', name: 'Work', color: '#9BB9CE', order: 0, mod: 10 });
   const start = () => plan([item('shift'), item('due', { kind: 'due', title: 'Lab', at: '23:59' })], [cat()]);
 
   function world() {
@@ -83,7 +83,7 @@ describe('many devices', () => {
     edit(ds[1], 'shift', { title: 'From B' });
     edit(ds[2], 'shift', { note: 'Bring keys' });
     edit(ds[3], 'shift', { location: 'Hall' });
-    editCat(ds[3], 'wal', { color: '#D88FA2' });
+    editCat(ds[3], 'wrk', { color: '#D88FA2' });
     del(ds[4], 'due');
     return ds;
   }
@@ -97,7 +97,7 @@ describe('many devices', () => {
     for (const d of [...left, ...right]) expect(seen(d)).toEqual(view);
     expect(view.items.map((x) => x.id)).toEqual(['shift']);
     expect(view.items[0]).toMatchObject({ title: 'From B', note: 'Bring keys', location: 'Hall' });
-    expect(view.colors).toEqual([{ id: 'wal', color: '#D88FA2' }]);
+    expect(view.colors).toEqual([{ id: 'wrk', color: '#D88FA2' }]);
     expect(left[0].doc.items.some((x) => x.id === 'due')).toBe(true);
     expect(aliveItems(left[0].doc.items).some((x) => x.id === 'due')).toBe(false);
   });

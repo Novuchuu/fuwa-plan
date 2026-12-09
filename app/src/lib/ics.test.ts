@@ -10,16 +10,16 @@ const vevents = (text: string) => text.split('BEGIN:VEVENT').slice(1).map((s) =>
 
 describe('calendar file', () => {
   it('writes a shift, a place, and the same id again', () => {
-    const text = calendarIcs({ cats, items: [item({ id: 'shift1', kind: 'event', day: '2026-12-06', start: '13:00', end: '22:00', title: 'Walmart', location: 'Back lot' })] }, all, stamp);
+    const text = calendarIcs({ cats, items: [item({ id: 'shift1', kind: 'event', day: '2026-12-06', start: '13:00', end: '22:00', title: 'Cafe shift', location: 'Side entrance' })] }, all, stamp);
     expect(text).toContain('PRODID:-//Novuchuu//Fuwa Plan//EN');
     expect(text).toContain('UID:shift1@fuwa-plan');
     expect(text).toContain('DTSTART:20261206T130000');
     expect(text).toContain('DTEND:20261206T220000');
-    expect(text).toContain('SUMMARY:Walmart');
-    expect(text).toContain('LOCATION:Back lot');
+    expect(text).toContain('SUMMARY:Cafe shift');
+    expect(text).toContain('LOCATION:Side entrance');
     expect(text).toContain('CATEGORIES:School');
     expect(text.endsWith('\r\n')).toBe(true);
-    expect(calendarIcs({ cats, items: [item({ id: 'shift1', kind: 'event', day: '2026-12-06', start: '13:00', end: '22:00', title: 'Walmart', location: 'Back lot' })] }, all, stamp)).toBe(text);
+    expect(calendarIcs({ cats, items: [item({ id: 'shift1', kind: 'event', day: '2026-12-06', start: '13:00', end: '22:00', title: 'Cafe shift', location: 'Side entrance' })] }, all, stamp)).toBe(text);
   });
 
   it('sends a shift that passes midnight onto the next day', () => {
@@ -81,7 +81,7 @@ describe('calendar file', () => {
   });
 
   it('turns an even weekly run into one repeating event', () => {
-    const items = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'e' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: 'Walmart', group: 'g1' }));
+    const items = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'e' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: 'Cafe shift', group: 'g1' }));
     const text = calendarIcs({ cats, items }, all, stamp);
     expect(vevents(text)).toHaveLength(1);
     expect(text).toContain('UID:g1@fuwa-plan');
@@ -90,12 +90,12 @@ describe('calendar file', () => {
   });
 
   it('leaves a broken run, or one cut by the dates, as separate events', () => {
-    const items = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'e' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: i === 1 ? 'Other' : 'Walmart', group: 'g1' }));
+    const items = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'e' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: i === 1 ? 'Other' : 'Cafe shift', group: 'g1' }));
     const broken = calendarIcs({ cats, items }, all, stamp);
     expect(vevents(broken)).toHaveLength(3);
     expect(broken).not.toContain('RRULE');
     expect(broken).toContain('UID:e0@fuwa-plan');
-    const weekly = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'w' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: 'Walmart', group: 'g2' }));
+    const weekly = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'w' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: 'Cafe shift', group: 'g2' }));
     const cut = calendarIcs({ cats, items: weekly }, { ...all, to: '2026-12-08' }, stamp);
     expect(vevents(cut)).toHaveLength(2);
     expect(cut).not.toContain('RRULE');
@@ -106,7 +106,7 @@ describe('calendar file', () => {
 
 describe('reading a calendar', () => {
   it('puts a shift back on the same id, and a second read does not invent another', () => {
-    const text = calendarIcs({ cats, items: [item({ id: 'shift1', kind: 'event', day: '2026-12-06', start: '13:00', end: '22:00', title: 'Walmart', location: 'Back lot', note: 'Bring shoes' })] }, all, stamp);
+    const text = calendarIcs({ cats, items: [item({ id: 'shift1', kind: 'event', day: '2026-12-06', start: '13:00', end: '22:00', title: 'Cafe shift', location: 'Side entrance', note: 'Bring shoes' })] }, all, stamp);
     const batch = parseIcs(text);
     expect(batch.problem).toBe('');
     expect(batch.events).toHaveLength(1);
@@ -116,8 +116,8 @@ describe('reading a calendar', () => {
     expect(ev.day).toBe('2026-12-06');
     expect(ev.start).toBe('13:00');
     expect(ev.end).toBe('22:00');
-    expect(ev.title).toBe('Walmart');
-    expect(ev.location).toBe('Back lot');
+    expect(ev.title).toBe('Cafe shift');
+    expect(ev.location).toBe('Side entrance');
     expect(ev.note).toBe('Bring shoes');
     expect(ev.categoryName).toBe('School');
     expect(parseIcs(text).events[0].id).toBe('shift1');
@@ -145,7 +145,7 @@ describe('reading a calendar', () => {
   });
 
   it('turns an even weekly run into the same days, and matches copies already in the plan', () => {
-    const items = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'e' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: 'Walmart', group: 'g1' }));
+    const items = ['2026-12-01', '2026-12-08', '2026-12-15'].map((day, i) => item({ id: 'e' + i, kind: 'event', day: day as Item['day'], start: '13:00', end: '22:00', title: 'Cafe shift', group: 'g1' }));
     const batch = parseIcs(calendarIcs({ cats, items }, all, stamp));
     expect(batch.events.map((ev) => ev.day)).toEqual(['2026-12-01', '2026-12-08', '2026-12-15']);
     expect(batch.events.every((ev) => ev.group === 'g1' && ev.start === '13:00' && ev.end === '22:00')).toBe(true);
@@ -170,9 +170,9 @@ describe('reading a calendar', () => {
   it('reads an all-day add and a timed add the way the intent describes them', () => {
     const day = incomingFromIntent({ title: 'Holiday', description: '', location: '', day: '2026-12-25', endDay: '2026-12-26', start: '', end: '', allDay: true, rrule: '', hasEnd: true });
     expect(day.events[0]).toMatchObject({ kind: 'span', day: '2026-12-25', endDay: '2026-12-26' });
-    const timed = incomingFromIntent({ title: 'Shift', description: 'Bring shoes', location: 'Back lot', day: '2026-12-06', endDay: '2026-12-06', start: '13:00', end: '22:00', allDay: false, rrule: '', hasEnd: true });
-    expect(timed.events[0]).toMatchObject({ kind: 'event', start: '13:00', end: '22:00', location: 'Back lot', note: 'Bring shoes' });
-    const again = incomingFromIntent({ title: 'Shift', description: 'Bring shoes', location: 'Back lot', day: '2026-12-06', endDay: '2026-12-06', start: '13:00', end: '22:00', allDay: false, rrule: '', hasEnd: true });
+    const timed = incomingFromIntent({ title: 'Shift', description: 'Bring shoes', location: 'Side entrance', day: '2026-12-06', endDay: '2026-12-06', start: '13:00', end: '22:00', allDay: false, rrule: '', hasEnd: true });
+    expect(timed.events[0]).toMatchObject({ kind: 'event', start: '13:00', end: '22:00', location: 'Side entrance', note: 'Bring shoes' });
+    const again = incomingFromIntent({ title: 'Shift', description: 'Bring shoes', location: 'Side entrance', day: '2026-12-06', endDay: '2026-12-06', start: '13:00', end: '22:00', allDay: false, rrule: '', hasEnd: true });
     expect(again.events[0].id).toBe(timed.events[0].id);
   });
 

@@ -133,10 +133,10 @@ describe('hello', () => {
 describe('location', () => {
   const file = (data: ReturnType<typeof cleanData>) => JSON.parse(JSON.stringify({ v: 1, ...data, device: {} }));
   it('saves and loads an event with a location, and one without', () => {
-    const located = cleanData({ items: [{ id: 'a', kind: 'event', day: '2026-12-04', title: 'Shift', location: ' Walmart #1234 ' }] });
-    expect(aliveItems(located.items)[0].location).toBe('Walmart #1234');
-    expect(file(located).items[0].location).toBe('Walmart #1234');
-    expect(aliveItems(cleanSaved(file(located)).items)[0].location).toBe('Walmart #1234');
+    const located = cleanData({ items: [{ id: 'a', kind: 'event', day: '2026-12-04', title: 'Shift', location: ' Main St Cafe ' }] });
+    expect(aliveItems(located.items)[0].location).toBe('Main St Cafe');
+    expect(file(located).items[0].location).toBe('Main St Cafe');
+    expect(aliveItems(cleanSaved(file(located)).items)[0].location).toBe('Main St Cafe');
 
     const plain = cleanData({ items: [{ id: 'b', kind: 'event', day: '2026-12-04', title: 'Shift' }] });
     expect(aliveItems(plain.items)[0].location).toBeUndefined();
@@ -214,7 +214,7 @@ describe('same-named categories', () => {
   const cat = (id: string, name: string, extra: Partial<Category> = {}): Category => ({ id, name, color: '#9BB9CE', order: 0, mod: 1, ...extra });
   it('become one: the lowest id is kept and items move to it', () => {
     const d = {
-      cats: [cat('m2', 'School'), cat('a1', 'school ', { usual: undefined }), cat('z9', 'School', { usual: { start: '08:00', end: '15:00' } }), cat('k', 'Walmart')],
+      cats: [cat('m2', 'School'), cat('a1', 'school ', { usual: undefined }), cat('z9', 'School', { usual: { start: '08:00', end: '15:00' } }), cat('k', 'Work')],
       items: [mk({ kind: 'event', day: '2026-12-01', cat: 'm2' }), mk({ kind: 'due', day: '2026-12-02', cat: 'z9' }), mk({ kind: 'due', day: '2026-12-02', cat: 'k' })],
       settings: S
     };
@@ -230,11 +230,11 @@ describe('same-named categories', () => {
     expect(joinSameCats(d)).toBe(false);
   });
   it('two devices that each made the starters end up with one of each after a first sync', () => {
-    const phone = { cats: [cat('p1', 'Walmart'), cat('p2', 'School')], items: [mk({ kind: 'event', day: '2026-12-01', cat: 'p2' })], settings: S };
-    const pc = { cats: [cat('c1', 'Walmart'), cat('c2', 'School')], items: [mk({ kind: 'event', day: '2026-12-03', cat: 'c2' })], settings: S };
+    const phone = { cats: [cat('p1', 'Work'), cat('p2', 'School')], items: [mk({ kind: 'event', day: '2026-12-01', cat: 'p2' })], settings: S };
+    const pc = { cats: [cat('c1', 'Work'), cat('c2', 'School')], items: [mk({ kind: 'event', day: '2026-12-03', cat: 'c2' })], settings: S };
     const out = merge3(null, phone, pc, SYNC_SPEC);
     joinSameCats(out);
-    expect(out.cats.map((c) => c.name).sort()).toEqual(['School', 'Walmart']);
+    expect(out.cats.map((c) => c.name).sort()).toEqual(['School', 'Work']);
     expect(new Set(out.items.map((x) => x.cat))).toEqual(new Set([out.cats.find((c) => c.name === 'School')!.id]));
   });
 });

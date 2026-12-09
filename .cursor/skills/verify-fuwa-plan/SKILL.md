@@ -36,7 +36,7 @@ npx --prefix .cursor/skills/verify-fuwa-plan playwright install ffmpeg
 
 Launch refuses when port 1430 is taken or when an engine from this skill is already running. It creates an empty directory at `$TMPDIR/fuwa-plan-verify/data` (never the daily data dir), starts `npm run dev` in `app/` with `TAURI_DEV_HOST` unset, and opens Chrome on `http://localhost:1430/`. The dev server listens on `127.0.0.1:1430`. Chrome is started with a host rule that maps `localhost` to that address, so an IPv6 localhost cannot miss the server or hit a different process. The address bar is still `http://localhost:1430/`.
 
-Ready is not the port opening. Ready means the page title is `Fuwa Plan`, the first-launch hello was accepted with `Start with these` (that keeps the example categories), Coming up shows `Nothing due. Nice.`, the `Add` button is visible, and the isolated profile's `fuwa-plan` storage already contains the starter category `Walmart`. A first launch writes those starter categories itself and shows hello until that button is chosen. That is the empty-dir seed. Do not open `/?sample`.
+Ready is not the port opening. Ready means the page title is `Fuwa Plan`, the first-launch hello was accepted with `Start with these` (that keeps the example categories), Coming up shows `Nothing due. Nice.`, the `Add` button is visible, and the isolated profile's `fuwa-plan` storage already contains the starter category `Work`. A first launch writes those starter categories itself and shows hello until that button is chosen. That is the empty-dir seed. Do not open `/?sample`.
 
 Vite's own line `Local: http://127.0.0.1:1430/` is the server log. The launch command returns only after the page is usable. The engine log is `$TMPDIR/fuwa-plan-verify/engine.log`.
 
@@ -66,7 +66,7 @@ The harness is one Chrome window left open by launch, on the isolated profile. L
 ```
 .cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser click --role button --name "Add"
 .cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser fill --role textbox --name "Name" --value "Verify shift"
-.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser wait --text "Walmart's usual time, filled in for you"
+.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser wait --text "Work's usual time, filled in for you"
 .cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser wait --role button --name "Verify shift"
 .cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser press --key ArrowRight
 .cursor/skills/verify-fuwa-plan/bin/control-plan.mjs browser reload
