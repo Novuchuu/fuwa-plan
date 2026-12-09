@@ -3,11 +3,19 @@
 The repository is a flake. It builds Fuwa Plan from source for Linux and has a NixOS module that installs it and
 opens the two ports a paired phone uses to sync over Wi-Fi.
 
-The first build compiles the app (several minutes); after that only changes are rebuilt.
+The first build compiles the app (several minutes); after that only changes are rebuilt. The flake pulls
+**fuwa-core** as its own input (`github:Novuchuu/fuwa-core`); both repos are private unless you already have access.
+
+## Private GitHub flakes
+
+Nix needs credentials for `github:Novuchuu/fuwa-core` and `github:Novuchuu/fuwa-plan`. Either:
+
+- `nix.settings.access-tokens = "github.com=<fine-grained PAT>"` in `/etc/nix/nix.conf` or `~/.config/nix/nix.conf`
+  (Contents read on both repos), or
+- `git+ssh://git@github.com/Novuchuu/fuwa-plan` / `fuwa-core` inputs if your SSH key works for Nix, or
+- `path:/home/you/fuwa-plan` for a local clone (still fetches fuwa-core from GitHub unless you override that input too).
 
 ## 1. Get the source
-
-The repository is private, so clone it with your GitHub login (`gh` is already in your system packages):
 
     gh auth login                                   # once, if you haven't
     gh repo clone Novuchuu/fuwa-plan ~/fuwa-plan
@@ -26,9 +34,13 @@ In `nix-config/flake.nix`, add the input and the module:
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     fuwa-plan = {
-      url = "path:/home/novuchuu/fuwa-plan";
+      url = "path:/home/novuchuu/fuwa-plan"; # or github:Novuchuu/fuwa-plan
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.fuwa-core.follows = "fuwa-core"; # optional: pin core with your config
     };
+
+    fuwa-core.url = "github:Novuchuu/fuwa-core";
+    fuwa-core.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs = inputs: {

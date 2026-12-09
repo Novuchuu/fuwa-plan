@@ -53,9 +53,30 @@ Run from `app/` unless noted. **CI** (`.github/workflows/ci.yml`) checks out `fu
 | `npm run desktop` | `build:syncd` + full `tauri build` (Windows installer; needs fuwa-dev toolchain on PC) |
 | `build-apk.bat` (repo root, Windows) | Signed APK via fuwa-dev |
 | `build-all.bat` | Windows installer + APK into `release/<version>/` |
-| `nix run` (flake root) | Linux desktop build (`NIXOS.md`) |
+| `nix run` (flake root) | Run the Linux desktop app (`NIXOS.md`) |
+| `nix build` / `nix flake check` (flake root) | Build or verify the Linux package (*local / NixOS*) |
 
 Cloud agent setup: `.cursor/environment.json` clones `fuwa-core` and installs npm + Tauri Linux deps.
+
+## Nix / Linux
+
+Root `flake.nix` builds **Fuwa Plan** on `x86_64-linux` using the **fuwa-core** flake (sibling `../fuwa-core` layout, `fuwa-syncd` sidecar, `fuwa-core.lib.tauriLinuxDeps`). Enable flakes (`nix-command` + `flakes` in `nix.conf`).
+
+| Output | Attribute | Purpose |
+| --- | --- | --- |
+| Package | `packages.x86_64-linux.fuwa-plan` (`default`) | Wrapped Tauri app + `.desktop` + icons + `fuwa-syncd-<host-triple>` beside `fuwa-plan` |
+| App | `apps.x86_64-linux.default` | `nix run` |
+| Check | `checks.x86_64-linux.fuwa-plan` | Same as the package (used by `nix flake check`) |
+| Dev shell | `devShells.x86_64-linux.default` | Rust, Node 22, Tauri Linux deps from fuwa-core |
+| NixOS module | `nixosModules.default` | `programs.fuwa-plan.enable` (+ optional `openFirewall`) |
+| Home Manager | `homeManagerModules.default` | `programs.fuwa-plan.enable` (package only) |
+| Overlay | `overlays.default` | Adds `pkgs.fuwa-plan` |
+
+Private **fuwa-core** / **fuwa-plan**: set `nix.settings.access-tokens = "github.com=<token>"` (secret file), use `git+ssh://git@github.com/Novuchuu/<repo>`, or a local `path:` input. See `NIXOS.md`.
+
+The package wrapper sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` (NVIDIA hybrid / Wayland blank window). The Tauri hook also sets `__NV_DISABLE_EXPLICIT_SYNC=1` and GStreamer paths.
+
+Install/update on NixOS is via flake rebuild — not the Windows project-folder updater. Tray, autostart, and “update from source” are Windows-only; Linux uses `open` / `xdg-open` for backups and saved files.
 
 Optional: `.cursor/skills/verify-fuwa-plan/bin/control-plan.mjs launch` then feature docs under `features/` — wraps `npm run verify` and can run `cargo test` in fuwa-core.
 

@@ -60,8 +60,7 @@ pub fn show_last() -> bool {
     }
     #[cfg(not(windows))]
     {
-        let _ = path;
-        false
+        std::process::Command::new("xdg-open").arg(&path).spawn().is_ok()
     }
 }
 

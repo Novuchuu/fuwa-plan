@@ -1,79 +1,138 @@
-# Fuwa Plan for Linux (NixOS), built from this repository's source.
-# Used by ../flake.nix; `nix build` in the repository root builds it.
+# Fuwa Plan for Linux (Nix), built with fuwa-core as the sibling ../fuwa-core layout expects.
 {
   lib,
+  pkgs,
+  stdenv,
   rustPlatform,
   cargo-tauri,
+  fuwa-core,
+  fuwaCoreLib,
+  fuwa-syncd,
   nodejs,
   importNpmLock,
   pkg-config,
-  wrapGAppsHook3,
+  wrapGAppsHook4,
   glib-networking,
+  libsoup_3,
   openssl,
   webkitgtk_4_1,
+  libayatana-appindicator,
   gst_all_1,
+  rustc,
+  runCommand,
 }:
 
 let
-  app = ../app;
+  repo = lib.cleanSourceWith {
+    src = ../.;
+    filter =
+      path: type:
+      let
+        p = toString path;
+        base = baseNameOf p;
+      in
+        base != ".git"
+        && base != "node_modules"
+        && base != "result"
+        && base != "target"
+        && !lib.hasSuffix ".nix~" p
+        && !lib.hasInfix "/app/node_modules" p
+        && !lib.hasInfix "/app/build" p
+        && !lib.hasInfix "/app/.svelte-kit" p
+        && !lib.hasInfix "/app/src-tauri/target" p
+        && !lib.hasInfix "/app/src-tauri/gen/android" p;
+  };
+
+  # Tarball src so stdenv unpack + sourceRoot = "fuwa-plan/app" works (directory src breaks chmod).
+  src = runCommand "fuwa-plan-src.tar.gz" { } ''
+    root=$(mktemp -d)
+    mkdir -p "$root/fuwa-plan" "$root/fuwa-core"
+    cp -ra ${repo}/. "$root/fuwa-plan/"
+    cp -ra ${fuwaCoreLib.flakeSource}/. "$root/fuwa-core/"
+    tar -C "$root" -czf $out .
+  '';
+
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "fuwa-plan";
-  version = (lib.importJSON (app + "/package.json")).version;
+  version = (lib.importJSON "${repo}/app/package.json").version;
 
-  # Only what the desktop build needs: no art sources, prototypes or the Android project.
-  src = lib.fileset.toSource {
-    root = app;
-    fileset = lib.fileset.difference app (
-      lib.fileset.unions (
-        map lib.fileset.maybeMissing [
-          (app + "/art-source")
-          (app + "/prototype")
-          (app + "/node_modules")
-          (app + "/build")
-          (app + "/.svelte-kit")
-          (app + "/src-tauri/target")
-          (app + "/src-tauri/gen/android")
-        ]
-      )
-    );
+  inherit src;
+  sourceRoot = "fuwa-plan/app";
+
+  cargoLock.lockFile = "${repo}/app/src-tauri/Cargo.lock";
+  npmDeps = importNpmLock {
+    npmRoot = "${repo}/app";
   };
-
-  # Every Rust crate is pinned by Cargo.lock and every npm package by package-lock.json (with its integrity
-  # hash), so no extra hashes have to be kept up to date here.
-  cargoLock.lockFile = app + "/src-tauri/Cargo.lock";
-  npmDeps = importNpmLock { npmRoot = finalAttrs.src; };
 
   cargoRoot = "src-tauri";
   buildAndTestSubdir = finalAttrs.cargoRoot;
 
   nativeBuildInputs = [
-    cargo-tauri.hook # runs `cargo tauri build`, which first runs `npm run build` for the interface
+    cargo-tauri.hook
     nodejs
     importNpmLock.npmConfigHook
     pkg-config
-    wrapGAppsHook3
+    wrapGAppsHook4
+    rustc
   ];
 
-  buildInputs = [
-    glib-networking # HTTPS inside the web view
-    openssl
-    webkitgtk_4_1
-    # Sound (chimes, background sounds, voice notes) and video in notes play through GStreamer.
-    gst_all_1.gstreamer
-    gst_all_1.gst-plugins-base
-    gst_all_1.gst-plugins-good
-    gst_all_1.gst-plugins-bad
-    gst_all_1.gst-libav
-  ];
+  buildInputs =
+    (lib.subtractLists (with pkgs; [ pkg-config wrapGAppsHook3 ]) (fuwaCoreLib.tauriLinuxDeps pkgs))
+    ++ (with gst_all_1; [
+      gstreamer
+      gst-plugins-base
+      gst-plugins-good
+      gst-plugins-bad
+      gst-libav
+    ]);
 
-  # WebKitGTK's DMA-BUF renderer shows a blank window on many NVIDIA setups. Off by default; run with
-  # WEBKIT_DISABLE_DMABUF_RENDERER=0 to turn it back on.
+  # Tauri bundles only `deb` here so the nix hook can install; NixOS users install via this flake, not
+  # in-app updates. fuwa-core's sidecar is staged from the core flake (not built in the npm beforeBuild hook).
+  tauriBundleType = "deb";
+
+  patchPhase = ''
+    runHook prePatch
+    substituteInPlace src-tauri/tauri.conf.json \
+      --replace '"beforeBuildCommand": "npm run build:syncd && npm run build"' \
+                '"beforeBuildCommand": "npm run build"'
+    runHook postPatch
+  '';
+
+  preBuild = ''
+    host=$(rustc -vV | sed -n 's/^host: //p')
+    mkdir -p src-tauri/binaries
+    install -m755 ${fuwa-syncd}/bin/fuwa-syncd "src-tauri/binaries/fuwa-syncd-$host"
+  '';
+
+  # WebKitGTK's DMA-BUF renderer shows a blank window on many NVIDIA hybrid laptops (Wayland).
   preFixup = ''
     gappsWrapperArgs+=(--set-default WEBKIT_DISABLE_DMABUF_RENDERER 1)
   '';
 
-  # The Rust tests open local network sockets for the sync tests; they run on the development PC instead.
+  postInstall = lib.optionalString stdenv.hostPlatform.isLinux ''
+    host=$(rustc -vV | sed -n 's/^host: //p')
+    if [ -f "$out/bin/fuwa-plan" ] && [ -f "src-tauri/binaries/fuwa-syncd-$host" ]; then
+      install -m755 "src-tauri/binaries/fuwa-syncd-$host" "$out/bin/fuwa-syncd-$host"
+    fi
+    install -Dm444 src-tauri/icons/128x128.png $out/share/icons/hicolor/128x128/apps/fuwa-plan.png
+    install -Dm444 src-tauri/icons/32x32.png $out/share/icons/hicolor/32x32/apps/fuwa-plan.png
+    install -Dm444 src-tauri/icons/128x128@2x.png $out/share/icons/hicolor/256x256/apps/fuwa-plan.png
+    cat > $out/share/applications/fuwa-plan.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=Fuwa Plan
+Comment=A soft planner for shifts, gigs, classes and due dates
+Exec=fuwa-plan
+Icon=fuwa-plan
+Terminal=false
+Categories=Office;Calendar;
+StartupWMClass=com.novuchuu.fuwaplan
+EOF
+    substituteInPlace $out/share/applications/fuwa-plan.desktop \
+      --replace-fail "Exec=fuwa-plan" "Exec=$out/bin/fuwa-plan"
+  '';
+
   doCheck = false;
 
   meta = {
