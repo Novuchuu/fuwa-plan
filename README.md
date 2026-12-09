@@ -38,3 +38,9 @@ npm run tauri dev    # the desktop app
   `AppLinks.kt` opens the other Fuwa apps.
 
 See RELEASING.md for making a release.
+
+## NixOS / Linux
+
+The repo is a [Nix flake](flake.nix): `nix run` builds and runs the desktop app on `x86_64-linux`. Install from your
+system flake with `nixosModules.default` (`programs.fuwa-plan.enable = true`). Details, firewall ports, and private-repo
+tokens: [NIXOS.md](NIXOS.md).

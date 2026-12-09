@@ -16,8 +16,8 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.callPackage ./package.nix { };
-      defaultText = lib.literalExpression "pkgs.callPackage ./package.nix { }";
+      default = pkgs.fuwa-plan or (pkgs.callPackage ./package.nix { });
+      defaultText = lib.literalExpression "pkgs.fuwa-plan";
       description = "The Fuwa Plan package to install.";
     };
 

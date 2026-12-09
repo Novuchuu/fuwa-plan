@@ -73,7 +73,7 @@ fn open_backups(app: tauri::AppHandle) -> bool {
     #[cfg(windows)]
     let opened = std::process::Command::new("explorer.exe").arg(&dir).spawn().is_ok();
     #[cfg(not(windows))]
-    let opened = false;
+    let opened = std::process::Command::new("xdg-open").arg(&dir).spawn().is_ok();
     opened
 }
 
