@@ -9,8 +9,8 @@ import android.provider.Settings
 import android.webkit.JavascriptInterface
 
 /**
- * Whether reminder notifications may use exact alarms ([android.Manifest.permission.SCHEDULE_EXACT_ALARM]).
- * If not allowed, the page schedules with inexact delivery (@fuwa/core native scheduleNotification).
+ * Whether reminder notifications may use exact alarms. USE_EXACT_ALARM on API 33+;
+ * SCHEDULE_EXACT_ALARM on API 31–32. Inexact delivery if not allowed (see reminders.ts).
  */
 object ExactAlarm {
   fun canSchedule(ctx: Context): Boolean {
@@ -19,8 +19,15 @@ object ExactAlarm {
     return am.canScheduleExactAlarms()
   }
 
+  fun hintNeeded(ctx: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return false
+    return !canSchedule(ctx)
+  }
+
   fun openSettings(ctx: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
     val pkg = ctx.packageName
     val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$pkg")).apply {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -39,6 +46,9 @@ object ExactAlarm {
   class Bridge(private val ctx: Context) {
     @JavascriptInterface
     fun canSchedule(): Boolean = canSchedule(ctx.applicationContext)
+
+    @JavascriptInterface
+    fun hintNeeded(): Boolean = hintNeeded(ctx.applicationContext)
 
     @JavascriptInterface
     fun openSettings() = openSettings(ctx.applicationContext)
