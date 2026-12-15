@@ -146,6 +146,11 @@ pub fn start(app: &AppHandle) {
     if let Some(shared) = fuwa_core::shared_folder() {
         let _ = fuwa_core::share::adopt_keys(&dir, &shared);
         let _ = fuwa_core::share::share_peers(&dir, &shared);
+        let _ = fuwa_core::share::ensure_background_default(&shared);
+        #[cfg(target_os = "android")]
+        if fuwa_core::share::background_enabled(&shared) {
+            android_set_background(true);
+        }
         apply_startup(&shared);
     }
     if !p2p::peers(&dir).is_empty() {
@@ -160,6 +165,12 @@ fn register_bundle_and_pull(app: &AppHandle) {
     let Ok(dir) = sync_dir(app) else { return };
     let Some(shared) = fuwa_core::shared_folder() else { return };
     let _ = fuwa_core::share::share_peers(&dir, &shared);
+    let _ = fuwa_core::share::ensure_background_default(&shared);
+    #[cfg(target_os = "android")]
+    if fuwa_core::share::background_enabled(&shared) {
+        android_set_background(true);
+    }
+    apply_startup(&shared);
     let Ok(data_dir) = app.path().app_data_dir() else { return };
     if let Ok(Some(data)) = fuwa_core::state::read(&data_dir) {
         let _ = fuwa_core::share::register_bundle(&shared, fuwa_core::app().slug, "Fuwa Plan", data.as_bytes());
