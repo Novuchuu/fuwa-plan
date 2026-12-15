@@ -696,6 +696,10 @@ async function engine() {
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.locator('[aria-busy="true"]').waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
+    await page.getByRole('button', { name: 'Start fresh', exact: true }).waitFor({ state: 'visible', timeout: 30000 });
+    const seeded = await page.evaluate(() => localStorage.getItem('fuwa-plan') || '');
+    if (seeded.includes('"welcomed":true')) throw new Error('isolated profile already finished onboarding. Launch must start from an empty data dir.');
+    await page.getByRole('button', { name: 'Start fresh', exact: true }).click({ timeout: 30000 });
     await page.getByRole('button', { name: 'Start with these', exact: true }).click({ timeout: 30000 });
     await page.getByRole('button', { name: 'Add', exact: true }).waitFor({ state: 'visible', timeout: 30000 });
     await page.getByText('Nothing due. Nice.', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });

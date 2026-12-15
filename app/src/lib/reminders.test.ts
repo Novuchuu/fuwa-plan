@@ -21,13 +21,14 @@ vi.mock('@fuwa/core/native', async (orig) => ({
   }
 }));
 
-import { P, saver, save, startClock, ui } from './store.svelte';
+import { P, persist, saver, save, startClock, ui } from './store.svelte';
 import { rescheduleSoon } from './reminders';
 import { pushWidgets } from './widgets';
 
 describe('phone reminders', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    persist.may = true;
     calls.schedule = 0;
     calls.cancel = 0;
     calls.widget = 0;

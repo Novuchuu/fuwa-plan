@@ -10,6 +10,7 @@ import { pushBackup, inApp } from '@fuwa/core/native';
 import { today as todayDay, addDays, type Day } from '@fuwa/core/dates';
 import { aliveCats, aliveItems, cleanData, cleanSaved, joinSameCats, rowGone, sameName, newId, starterCats, DEFAULT_SETTINGS, SYNC_SPEC, NO_CAT, tones, type Category, type Item, type PlanData, type PlanItem, type Saved, type Settings, type StampAt } from './plan';
 import { incomingAsItem, planId, type Incoming } from './ics';
+import { inferWelcomed, mayPersistState, shouldAutoMarkNews } from './onboarding';
 
 const emptyDevice = (): Saved['device'] => ({ lastBackup: 0, scheduled: [], fired: [], news: '', seen: { later: '', ok: '' }, welcomed: true, clock: emptyClock(), stamp: '' });
 
@@ -66,10 +67,29 @@ export const synced = (): PlanData => {
 
 export const saver = createSaver({ key: 'fuwa-plan', serialize: () => JSON.stringify(snapshot()) });
 
+export const persist = $state({ may: false });
+
 /** Save soon, and keep today's desktop backup up to date. */
 export function save(): void {
+  if (!persist.may) return;
   saver.save();
   pushBackup(() => ({ day: todayDay(), data: JSON.stringify(synced()) }));
+}
+
+/** Seed example categories for the hello step (not written until the person continues). */
+export function seedStarterPlan(): void {
+  if (aliveCats(P.cats).length) return;
+  ensureStamp();
+  P.cats = starterCats().map((c) => born(c));
+}
+
+/** First-run finished: allow saving and mark this version as seen when the plan is still empty. */
+export function completeWelcoming(emptyExamples = false): void {
+  if (emptyExamples && aliveItems(P.items).length === 0) P.cats = [];
+  P.device.welcomed = true;
+  persist.may = true;
+  if (shouldAutoMarkNews({ welcomed: true, news: P.device.news, items: P.items })) P.device.news = NEWS_VERSION;
+  save();
 }
 
 export async function load(): Promise<void> {
@@ -90,19 +110,19 @@ export async function load(): Promise<void> {
       saved.device.clock = ctx.clock;
       const after = JSON.stringify({ cats: saved.cats, items: saved.items, stamp: saved.device.stamp });
       Object.assign(P, saved);
+      if (!P.device.welcomed && inferWelcomed(saved)) P.device.welcomed = true;
+      persist.may = mayPersistState(P.device.welcomed);
       if (joined || before !== after) save();
     }
     else if (!inApp() && location.search.includes('sample')) {
       const { samplePlan } = await import('./sample');
       Object.assign(P, samplePlan(todayDay()));
+      persist.may = true;
       save();
     } else {
       ensureStamp();
-      P.cats = starterCats().map((c) => born(c));
-      /* A new install has nothing new to hear about, and still has the hello screen to see. */
-      P.device.news = NEWS_VERSION;
       P.device.welcomed = false;
-      save();
+      persist.may = false;
     }
   } catch (e) {
     ui.loadError = (e as Error).message || 'The saved data could not be read.';
@@ -359,6 +379,7 @@ export function restore(d: PlanData): void {
 
 export const S = createSync<PlanData>({
   appName: 'Fuwa Plan',
+  appSlug: 'fuwa-plan',
   synced,
   clean: (text) => cleanData(JSON.parse(text)),
   merge: (base, mine, theirs) => {

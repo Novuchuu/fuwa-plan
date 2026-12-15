@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- First-run onboarding: **Start fresh**, **Restore a backup**, or **Sync from my other device** before the planner opens. Sync pairs on your Wi‑Fi (the same flow as Settings) and only offers other **Fuwa Plan** devices. Nothing is written to disk until you finish, so an empty plan is not duplicated on sync.
+
 ## 0.4.1 (6 December 2026)
 
 First published release since 0.1.2. It includes the calendar work, the hello screen, and the quieter sync from the versions in between.
