@@ -29,6 +29,7 @@
   import { NEWS_VERSION } from '$lib/whatsNew';
   import { inbox } from '$lib/inbox.svelte';
   import { takeOpened } from '$lib/opened';
+  import { startPlanHub } from '$lib/hubRun';
 
   let scroller = $state<HTMLElement>();
   let home = $state<ReturnType<typeof Home>>();
@@ -42,6 +43,16 @@
 
   let planServices = $state(false);
   let syncHostStop = $state<(() => void) | undefined>();
+
+  $effect(() => {
+    if (!ui.loaded || !P.device.welcomed || planServices) return;
+    planServices = true;
+    const stopHub = startPlanHub();
+    return () => {
+      planServices = false;
+      stopHub();
+    };
+  });
 
   onMount(() => {
     const stops: (() => void)[] = [];
