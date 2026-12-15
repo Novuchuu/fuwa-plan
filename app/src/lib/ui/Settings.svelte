@@ -4,7 +4,8 @@
   import McpSettings from '@fuwa/core/ui/McpSettings.svelte';
   import HubCommandsSettings from '@fuwa/core/ui/HubCommandsSettings.svelte';
   import { onMount } from 'svelte';
-  import { allowNotifications, saveFile, onDesktopApp, openBackups, updateInfo, updateStart, type UpdateInfo } from '@fuwa/core/native';
+  import { allowNotifications, onPhone, saveFile, onDesktopApp, openBackups, updateInfo, updateStart, type UpdateInfo } from '@fuwa/core/native';
+  import { exactAlarmAllowed, openExactAlarmSettings } from '../exactAlarm';
   import { addDays, clock, isDay, today } from '@fuwa/core/dates';
   import { aliveCats, type Reminder } from '../plan';
   import { P, S, ui, setSettings, backupText, readBackup, restore, updateCat, save, saver, tonesOf } from '../store.svelte';
@@ -70,8 +71,21 @@
     await saver.saveNow();
     if (!(await updateStart())) updMsg = "The updater couldn't start. Run \"Update desktop app\" in the project folder instead.";
   }
+  let exactAlarm = $state<boolean | null>(null);
+  let exactAlarmExplain = $state(false);
+  function refreshExactAlarm() {
+    if (!onPhone()) return;
+    exactAlarm = exactAlarmAllowed();
+  }
+
   onMount(() => {
     checkUpdates(false);
+    refreshExactAlarm();
+    const onVis = () => {
+      if (!document.hidden) refreshExactAlarm();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   });
 
   const REMS: (Reminder | null)[] = [null, { n: 1, unit: 'hours' }, { n: 1, unit: 'days', at: '09:00' }, { n: 2, unit: 'days', at: '09:00' }, { n: 1, unit: 'weeks', at: '09:00' }];
@@ -199,6 +213,17 @@
   <b class="st">Notifications</b>
   <label class="tg"><span>Remind me<small>Each item's reminders, on this device</small></span><input type="checkbox" checked={P.settings.notify} onchange={(e) => toggleNotify(e.currentTarget.checked)} /></label>
   {#if onDesktopApp()}<p class="note">On a computer, reminders come while Fuwa Plan is open (or in the tray).</p>{/if}
+  {#if onPhone() && P.settings.notify && exactAlarm === false}
+    {#if exactAlarmExplain}
+      <p class="note">For reminders to land at the exact minute, Android needs permission for exact alarms. Your calendar and tasks still work if you skip this.</p>
+      <div class="row">
+        <button type="button" class="btn" onclick={openExactAlarmSettings}>Allow exact alarms</button>
+        <button type="button" class="btn" onclick={() => (exactAlarmExplain = false)}>Not now</button>
+      </div>
+    {:else}
+      <button type="button" class="btn" onclick={() => (exactAlarmExplain = true)}>Improve reminder timing</button>
+    {/if}
+  {/if}
 </Sheet>
 
 <Sheet open={open === 'newRem'} onclose={close} label="New items start with">

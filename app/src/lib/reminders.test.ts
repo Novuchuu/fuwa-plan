@@ -11,13 +11,19 @@ vi.mock('@fuwa/core/native', async (orig) => ({
   canSync: () => false,
   pushBackup: () => {},
   saveStateFile: async () => ({ ok: true, room: null }),
-  scheduleNotification: async () => (calls.schedule++, true),
+  notificationsAllowed: async () => true,
   cancelNotifications: async () => void calls.cancel++,
   /* The real writer only stores a file. Build the summary here, and don't save: a widget write must not
      schedule another round of reminders. */
   pushWidget: (build: () => unknown) => {
     calls.widget++;
     build();
+  }
+}));
+vi.mock('@tauri-apps/plugin-notification', () => ({
+  Schedule: { at: () => ({}) },
+  sendNotification: () => {
+    calls.schedule++;
   }
 }));
 
