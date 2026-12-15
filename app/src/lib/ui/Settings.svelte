@@ -2,6 +2,7 @@
   import Sheet from '@fuwa/core/ui/Sheet.svelte';
   import SyncPage from '@fuwa/core/ui/SyncPage.svelte';
   import McpSettings from '@fuwa/core/ui/McpSettings.svelte';
+  import HubCommandsSettings from '@fuwa/core/ui/HubCommandsSettings.svelte';
   import { onMount } from 'svelte';
   import { allowNotifications, saveFile, onDesktopApp, openBackups, updateInfo, updateStart, type UpdateInfo } from '@fuwa/core/native';
   import { addDays, clock, isDay, today } from '@fuwa/core/dates';
@@ -186,6 +187,7 @@
     {#if upd}{@render row('Updates', upd.newer ? 'Ready' : `Built ${when(upd.built)}`, 'update')}{/if}
     {@render row('Version', __APP_VERSION__, () => {})}
   </div>
+  <HubCommandsSettings />
   <McpSettings />
 </div>
 

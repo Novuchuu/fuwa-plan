@@ -231,10 +231,15 @@ export function importIncoming(events: Incoming[], cat: string): { added: number
 }
 
 /** Add an item, and copies of it on `more` days (all sharing a group). Returns the first. */
-export function addItem(draft: Omit<Item, 'id' | 'mod'>, more: Day[] = []): Item {
+export function addItem(draft: Omit<Item, 'id' | 'mod'>, more: Day[] = [], hubId?: string): Item {
   const group = more.length ? newId() : undefined;
   const make = (day: Day): Item => {
-    const it: Item = { ...($state.snapshot(draft) as Omit<Item, 'id' | 'mod'>), id: newId(), day, mod: 0 };
+    const it: Item = {
+      ...($state.snapshot(draft) as Omit<Item, 'id' | 'mod'>),
+      id: hubId && day === draft.day ? hubId : newId(),
+      day,
+      mod: 0,
+    };
     if (group) it.group = group;
     else delete it.group;
     if (it.kind === 'span' && draft.endDay) it.endDay = addDays(day, daysApart(draft.day, draft.endDay));
