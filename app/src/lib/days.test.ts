@@ -127,6 +127,13 @@ describe('hello', () => {
     expect(cleanSaved({ v: 1, cats: [], items: [], settings: {}, device: {} }).device.welcomed).toBe(true);
     expect(cleanSaved({ v: 1, device: { welcomed: false } }).device.welcomed).toBe(false);
     expect(cleanSaved({ v: 1, device: { welcomed: true } }).device.welcomed).toBe(true);
+    expect(
+      cleanSaved({
+        v: 1,
+        device: { welcomed: false },
+        items: [{ id: 'a', kind: 'due', day: '2026-01-01', title: 'Read', mod: 1 }]
+      }).device.welcomed
+    ).toBe(true);
   });
 });
 

@@ -40,16 +40,55 @@
   const deleting = $derived(nav.askDelete ? itemOf(nav.askDelete) : undefined);
   const deletingGroup = $derived(deleting ? groupOf(deleting) : []);
 
+  let planServices = $state(false);
+  let syncHostStop = $state<(() => void) | undefined>();
+
   onMount(() => {
     const stops: (() => void)[] = [];
     (async () => {
       await load();
-      if (!inbox.offer) await takeOpened();
       requestAnimationFrame(() => appDrawn());
-      stops.push(startClock(), startDesktopReminders(), saver.onChange(rescheduleSoon), saver.onChange(pushWidgets));
+      stops.push(startClock());
+      syncHostStop = await S.startSyncHost();
+    })();
+    const checkLink = () => {
+      const l = takePairLink('fuwaplan');
+      if (l) pairLink = l;
+      /* A calendar file or an "Add to calendar" intent. Left alone while one is already on screen. */
+      if (ui.loaded && P.device.welcomed && !inbox.offer) void takeOpened();
+    };
+    checkLink();
+    const t = setInterval(() => document.visibilityState === 'visible' && checkLink(), 1500);
+    /* Going to the background: save, and give the widgets today's picture (the day may have changed). */
+    const away = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (P.device.welcomed) pushWidgets();
+      saver.saveNow();
+    };
+    document.addEventListener('visibilitychange', away);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', away);
+      stops.forEach((f) => f());
+      syncHostStop?.();
+    };
+  });
+
+  /* A new screen starts at its top (Coming up starts at today). */
+  $effect(() => {
+    void nav.view;
+    if (nav.view !== 'home') scroller?.scrollTo({ top: 0 });
+  });
+
+  $effect(() => {
+    if (!ui.loaded || !P.device.welcomed || planServices) return;
+    planServices = true;
+    const stops: (() => void)[] = [];
+    void (async () => {
+      if (!inbox.offer) await takeOpened();
+      stops.push(startDesktopReminders(), saver.onChange(rescheduleSoon), saver.onChange(pushWidgets));
       rescheduleSoon();
       pushWidgets();
-      stops.push(await S.startSyncHost());
       stops.push(S.startAutoSync());
       const quiet = async () => {
         await S.refreshPeers();
@@ -65,32 +104,10 @@
       window.addEventListener('fuwa-background-due', onDue);
       stops.push(() => window.removeEventListener('fuwa-background-due', onDue));
     })();
-    const checkLink = () => {
-      const l = takePairLink('fuwaplan');
-      if (l) pairLink = l;
-      /* A calendar file or an "Add to calendar" intent. Left alone while one is already on screen. */
-      if (ui.loaded && !inbox.offer) void takeOpened();
-    };
-    checkLink();
-    const t = setInterval(() => document.visibilityState === 'visible' && checkLink(), 1500);
-    /* Going to the background: save, and give the widgets today's picture (the day may have changed). */
-    const away = () => {
-      if (document.visibilityState !== 'hidden') return;
-      pushWidgets();
-      saver.saveNow();
-    };
-    document.addEventListener('visibilitychange', away);
     return () => {
-      clearInterval(t);
-      document.removeEventListener('visibilitychange', away);
+      planServices = false;
       stops.forEach((f) => f());
     };
-  });
-
-  /* A new screen starts at its top (Coming up starts at today). */
-  $effect(() => {
-    void nav.view;
-    if (nav.view !== 'home') scroller?.scrollTo({ top: 0 });
   });
 </script>
 
@@ -160,7 +177,7 @@
   {#key inbox.offer}<ImportSheet offer={inbox.offer} />{/key}
 {/if}
 
-<PairAsk s={S} bind:link={pairLink} />
+{#if P.device.welcomed}<PairAsk s={S} bind:link={pairLink} />{/if}
 <SyncToast s={S} />
 <Toast />
 

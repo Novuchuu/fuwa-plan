@@ -446,7 +446,7 @@ export function cleanSaved(raw: unknown): Saved {
       /* The update banner's answers on this device: "Later" for a version, "OK" for an older device (fuwa-core UpdateBanner). */
       seen: { later: shortText((dev.seen as Record<string, unknown> | undefined)?.later), ok: shortText((dev.seen as Record<string, unknown> | undefined)?.ok) },
       /* False only on a new install that has not left the hello screen. Missing means this device already had a plan. */
-      welcomed: dev.welcomed === false ? false : true,
+      welcomed: dev.welcomed === false && !aliveItems(d.items).length ? false : true,
       clock: cleanClock(dev.clock),
       stamp: typeof dev.stamp === 'string' && /^[A-Za-z0-9]{4,16}$/.test(dev.stamp) ? dev.stamp : ''
     }
