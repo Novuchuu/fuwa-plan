@@ -84,5 +84,6 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
     webView.addJavascriptInterface(AppLinks(this), "FuwaApps")
     webView.addJavascriptInterface(CalendarIn.Bridge(), "FuwaCalendar")
+    webView.addJavascriptInterface(ExactAlarm.Bridge(this), "FuwaExactAlarm")
   }
 }

@@ -3,9 +3,22 @@
  * arrive with the app closed; whenever the data changes they're all replaced. On the desktop (which can't
  * schedule) the open app posts each one when its time comes.
  */
-import { cancelNotifications, notifyNow, onPhone, scheduleNotification, inApp } from '@fuwa/core/native';
+import { cancelNotifications, notificationsAllowed, notifyNow, onPhone, inApp } from '@fuwa/core/native';
+import { Schedule, sendNotification } from '@tauri-apps/plugin-notification';
 import { upcomingFires } from './days';
+import { exactAlarmAllowed } from './exactAlarm';
 import { P, save } from './store.svelte';
+
+async function scheduleReminder(id: number, at: number, title: string, body: string): Promise<boolean> {
+  if (!inApp() || !onPhone() || at <= Date.now() + 1000) return false;
+  try {
+    if (!(await notificationsAllowed())) return false;
+    sendNotification({ id, title, body, schedule: Schedule.at(new Date(at), false, exactAlarmAllowed()) });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Android keeps a few hundred alarms per app; stay well under. */
 const MAX = 120;
@@ -34,7 +47,7 @@ async function reschedule(): Promise<void> {
   if (P.settings.notify) {
     for (const f of upcomingFires(P.items, P.settings, now).slice(0, MAX)) {
       const id = idOf(f.key);
-      if (await scheduleNotification(id, f.at, f.title, f.body)) ids.push(id);
+      if (await scheduleReminder(id, f.at, f.title, f.body)) ids.push(id);
     }
   }
   /* Save only when the list changed: saving tells every listener (this one, and the widget writer), so saving

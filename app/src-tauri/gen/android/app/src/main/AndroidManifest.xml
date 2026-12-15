@@ -8,9 +8,10 @@
     <!-- Background sync checks that Wi-Fi is up. It does not open a server. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Reminders arrive on time. Google allows this for calendar apps. -->
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Reminders: person can allow exact timing in system settings; app falls back to inexact delivery. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Android 13+: event reminders. Asked when reminders are turned on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- "Update from the PC" hands an update to Android's installer, which asks first (UpdateInstaller.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
