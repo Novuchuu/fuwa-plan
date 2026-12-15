@@ -127,10 +127,13 @@ Exec=fuwa-plan
 Icon=fuwa-plan
 Terminal=false
 Categories=Office;Calendar;
+MimeType=text/calendar;x-scheme-handler/webcal;x-scheme-handler/webcals;
 StartupWMClass=com.novuchuu.fuwaplan
 EOF
     substituteInPlace $out/share/applications/fuwa-plan.desktop \
       --replace-fail "Exec=fuwa-plan" "Exec=$out/bin/fuwa-plan"
+    # cargo-tauri deb install also drops Tauri's minimal "Fuwa Plan.desktop"; keep our entry only.
+    rm -f "$out/share/applications/Fuwa Plan.desktop"
   '';
 
   doCheck = false;

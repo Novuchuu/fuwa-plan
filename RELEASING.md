@@ -60,5 +60,18 @@ update of yours.
 If the key is missing, `build-apk.bat` falls back to the test key in `apk\debug.keystore` and says so in
 `apk\build-log.txt`. Don't publish an APK built that way.
 
+## Android `.ics` file association
+
+Fuwa Plan should open calendar files on Android. `app/src-tauri/tauri.conf.json` declares `bundle.fileAssociations`
+for `.ics` (`mimeType` `text/calendar`). Tauri’s Android build merges a file-handler block into
+`app/src-tauri/gen/android/app/src/main/AndroidManifest.xml`. That manifest is **committed**: it also includes
+hand-written intent filters for share/open/add-to-calendar flows used by `CalendarIn.kt`. After an APK build,
+`git status` should stay clean; if Tauri changes the generated block again, review the diff and commit an updated
+manifest rather than reverting it before release.
+
+The Windows installer registers `.ics`, `text/calendar`, and `webcal:` separately (see `windows/hooks.nsh` and
+`windows/calendar.wxs`). On Linux/NixOS, MIME handlers live on `share/applications/fuwa-plan.desktop` in the Nix
+package (not the Tauri-generated desktop file).
+
 The Windows installer is not code-signed (that needs a paid certificate), so Windows shows an "unknown publisher"
 warning: More info → Run anyway.
