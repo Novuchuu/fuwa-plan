@@ -90,6 +90,15 @@ jobs:
           npm ci --prefix ../fuwa-core
           npm ci --prefix app
 
+      - name: Android calendar association manifest
+        run: |
+          set -euo pipefail
+          M=app/src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          grep -q 'pathPattern=".*\\.ics"' "$M"
+          grep -q 'text/calendar' "$M"
+          grep -q 'application/ics' "$M"
+          grep -q 'webcal' "$M"
+
       - name: Verify
         working-directory: app
         run: npm run verify
