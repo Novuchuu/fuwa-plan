@@ -11,6 +11,13 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.4.2',
+    items: [
+      { icon: '🏠', title: 'Fuwa Hub', text: 'Fuwa Hub on your PC can add items and show today. It stays on your devices.' },
+      { icon: '⏰', title: 'On time', text: 'Reminders use exact alarms on Android, with a fallback.' }
+    ]
+  },
+  {
     v: '0.4.1',
     items: [
       { icon: '📅', title: 'Add to calendar', text: 'Open a calendar file, or pick Fuwa Plan when something says add to calendar.' },
