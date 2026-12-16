@@ -1,6 +1,6 @@
 [package]
 name = "fuwa-plan"
-version = "0.4.5"
+version = "0.4.6"
 description = "A soft planner for shifts, gigs, classes and due dates"
 authors = ["Novuchuu"]
 edition = "2024"
