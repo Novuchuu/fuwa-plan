@@ -314,6 +314,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // Desktop only. The server binds to 127.0.0.1 and stays off until Settings turns it on.
             #[cfg(desktop)]
@@ -370,6 +371,7 @@ pub fn run() {
             sync::sync_away_key_export,
             sync::sync_away_key_import,
             sync::sync_away_snapshots,
+            sync::sync_away_foreign,
             sync::sync_get_pc_update,
             sync::sync_history,
             update_fetch_release,
