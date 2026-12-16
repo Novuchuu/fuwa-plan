@@ -103,6 +103,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
     host=$(rustc -vV | sed -n 's/^host: //p')
     mkdir -p src-tauri/binaries
     install -m755 ${fuwa-syncd}/bin/fuwa-syncd "src-tauri/binaries/fuwa-syncd-$host"
+    chmod u+w ../../fuwa-core
+    ln -sfn "$(pwd)/node_modules" ../../fuwa-core/node_modules
   '';
 
   # WebKitGTK's DMA-BUF renderer shows a blank window on many NVIDIA hybrid laptops (Wayland).
