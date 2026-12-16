@@ -56,4 +56,5 @@ ndk-context = "0.1"
 # Computers only: one copy of the app at a time.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 rfd = "0.15"
+tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
