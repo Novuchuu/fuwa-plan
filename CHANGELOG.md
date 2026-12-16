@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.2 (15 December 2026)
+
+- **Fuwa Hub.** Fuwa Hub on your PC can add items and show today's plan through a local command inbox (fuwa-core 0.12.1). Nothing leaves your devices, and you can turn it off in Settings.
+- **Android (sideload APK only, no Play Store).** Permissions reviewed for sideloading: notifications are asked for on Android 13+, and background sync declares network-state access. Reminders use exact alarms (USE_EXACT_ALARM), with an inexact fallback if exact alarms are unavailable.
+- Background sync is on by default when you already have paired devices.
 - First-run onboarding: **Start fresh**, **Restore a backup**, or **Sync from my other device** before the planner opens. Sync pairs on your Wi‑Fi (the same flow as Settings) and only offers other **Fuwa Plan** devices. Nothing is written to disk until you finish, so an empty plan is not duplicated on sync.
 
 ## 0.4.1 (6 December 2026)
