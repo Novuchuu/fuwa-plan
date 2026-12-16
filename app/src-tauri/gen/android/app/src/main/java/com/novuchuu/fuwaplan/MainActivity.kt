@@ -7,6 +7,8 @@ import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import app.fuwa.core.AwayPicker
 import app.fuwa.core.BackgroundSync
 import app.fuwa.core.padForSystemBars
 
@@ -22,6 +24,7 @@ class MainActivity : TauriActivity() {
   // so other devices can find this phone (phone-to-phone sync); let go as soon as it's in the background.
   private var wifiLock: WifiManager.MulticastLock? = null
   private var page: WebView? = null
+  private var awayPicker: AwayPicker? = null
 
   override fun onResume() {
     super.onResume()
@@ -51,6 +54,7 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
     // Clear of the status bar, the gesture bar and the keyboard. The page colour stays this app's.
     padForSystemBars()
+    awayPicker = AwayPicker(this as AppCompatActivity)
     Launch.hold(this)
     // Opened from another device's pairing QR code (PairLinks.kt), or from a calendar file / "Add to calendar" (CalendarIn.kt).
     PairLinks.take(intent)
@@ -85,5 +89,6 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(AppLinks(this), "FuwaApps")
     webView.addJavascriptInterface(CalendarIn.Bridge(), "FuwaCalendar")
     webView.addJavascriptInterface(ExactAlarm.Bridge(this), "FuwaExactAlarm")
+    awayPicker?.let { webView.addJavascriptInterface(it.js, "FuwaAway") }
   }
 }
