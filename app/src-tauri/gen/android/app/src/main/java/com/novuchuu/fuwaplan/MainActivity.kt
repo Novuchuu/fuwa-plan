@@ -9,10 +9,13 @@ import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import app.fuwa.core.AwayPicker
+import app.fuwa.core.LocalNetworkPermission
 import app.fuwa.core.BackgroundSync
 import app.fuwa.core.padForSystemBars
 
 class MainActivity : TauriActivity() {
+  private val localNetwork = LocalNetworkPermission(this)
+
   companion object {
     /** Called from Rust when Settings turns background sync on or off. No notification. */
     @JvmStatic
@@ -82,6 +85,7 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     page = webView
     super.onWebViewCreate(webView)
+    localNetwork.attach(webView)
     webView.addJavascriptInterface(FileBridge(this), "FuwaFiles")
     webView.addJavascriptInterface(PairLinks.Bridge(this), "FuwaPair")
     webView.addJavascriptInterface(UpdateInstaller.Bridge(this), "FuwaUpdate")
