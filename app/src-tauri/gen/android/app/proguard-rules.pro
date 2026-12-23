@@ -22,3 +22,7 @@
 
 # fuwa-core away folder: Rust calls AwayFolder static methods over JNI by name; R8 must not strip or rename them.
 -keep class app.fuwa.core.AwayFolder { *; }
+-keep class app.fuwa.core.BackgroundSync { *; }
+-keepclassmembers class com.novuchuu.fuwaplan.MainActivity {
+    public static void setBackgroundSync(android.content.Context, boolean);
+}

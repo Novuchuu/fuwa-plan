@@ -101,9 +101,28 @@
           }
         }
       };
-      const onDue = () => void quiet();
-      window.addEventListener('fuwa-background-due', onDue);
-      stops.push(() => window.removeEventListener('fuwa-background-due', onDue));
+      const bg = (globalThis as { FuwaBackground?: { due(): boolean; takeDue(): boolean } }).FuwaBackground;
+      let dueBusy = false;
+      const onDue = async () => {
+        if (dueBusy) return;
+        let claimed = false;
+        try {
+          claimed = bg?.takeDue() === true;
+        } catch {
+          return;
+        }
+        if (!claimed) return;
+        dueBusy = true;
+        try {
+          await quiet();
+        } finally {
+          dueBusy = false;
+        }
+      };
+      const onDueEvent = () => void onDue();
+      window.addEventListener('fuwa-background-due', onDueEvent);
+      stops.push(() => window.removeEventListener('fuwa-background-due', onDueEvent));
+      if (bg?.due()) void onDue();
     })();
     return () => {
       planServices = false;
