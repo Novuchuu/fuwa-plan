@@ -19,6 +19,7 @@ import android.os.Bundle
 import android.text.TextUtils
 import android.text.TextPaint
 import android.widget.RemoteViews
+import app.fuwa.core.BackgroundSync
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -238,6 +239,7 @@ class DayChange : BroadcastReceiver() {
       MIDNIGHT, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
         try { PlanWidgets.refreshAll(ctx) } catch (_: Exception) {}
         try { PlanWidgets.scheduleMidnight(ctx) } catch (_: Exception) {}
+        try { if (BackgroundSync.enabled(ctx)) BackgroundSync.schedule(ctx) } catch (_: Exception) {}
       }
     }
   }

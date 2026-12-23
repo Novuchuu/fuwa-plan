@@ -44,7 +44,7 @@ class AppLinks(private val activity: Activity) {
     return try {
       activity.packageManager.getPackageInfo(pkg, 0)
       true
-    } catch (_: PackageManager.NameNotFoundException) {
+    } catch (_: Exception) {
       false
     }
   }

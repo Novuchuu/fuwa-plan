@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -40,14 +41,12 @@ class MainActivity : TauriActivity() {
     }
     // The alarm is inexact and does not survive a restart, so put it back while the switch is on.
     if (BackgroundSync.enabled(this)) BackgroundSync.schedule(this)
-    // A tick found Wi-Fi. Sync with devices already paired, then clear the mark. No notification.
-    if (BackgroundSync.due(this)) {
-      val view = page
-      if (view != null) {
-        view.evaluateJavascript("window.dispatchEvent(new Event('fuwa-background-due'))", null)
-        BackgroundSync.clearDue(this)
-      }
-    }
+    dispatchBackgroundDue()
+  }
+
+  private fun dispatchBackgroundDue() {
+    if (!BackgroundSync.due(this)) return
+    page?.evaluateJavascript("window.dispatchEvent(new Event('fuwa-background-due'))", null)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,6 +92,18 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(AppLinks(this), "FuwaApps")
     webView.addJavascriptInterface(CalendarIn.Bridge(), "FuwaCalendar")
     webView.addJavascriptInterface(ExactAlarm.Bridge(this), "FuwaExactAlarm")
+    webView.addJavascriptInterface(BackgroundBridge(this), "FuwaBackground")
     awayPicker?.let { webView.addJavascriptInterface(it.js, "FuwaAway") }
+    dispatchBackgroundDue()
+  }
+
+  private class BackgroundBridge(context: Context) {
+    private val ctx = context.applicationContext
+
+    @JavascriptInterface
+    fun due(): Boolean = BackgroundSync.due(ctx)
+
+    @JavascriptInterface
+    fun clearDue() = BackgroundSync.clearDue(ctx)
   }
 }
