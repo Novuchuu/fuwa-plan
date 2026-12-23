@@ -44,16 +44,6 @@
   let planServices = $state(false);
   let syncHostStop = $state<(() => void) | undefined>();
 
-  $effect(() => {
-    if (!ui.loaded || !P.device.welcomed || planServices) return;
-    planServices = true;
-    const stopHub = startPlanHub();
-    return () => {
-      planServices = false;
-      stopHub();
-    };
-  });
-
   onMount(() => {
     const stops: (() => void)[] = [];
     (async () => {
@@ -94,7 +84,7 @@
   $effect(() => {
     if (!ui.loaded || !P.device.welcomed || planServices) return;
     planServices = true;
-    const stops: (() => void)[] = [];
+    const stops: (() => void)[] = [startPlanHub()];
     void (async () => {
       if (!inbox.offer) await takeOpened();
       stops.push(startDesktopReminders(), saver.onChange(rescheduleSoon), saver.onChange(pushWidgets));
