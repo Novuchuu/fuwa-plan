@@ -9,12 +9,13 @@ import { readFileSync } from "node:fs";
 const version = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 const host = process.env.TAURI_DEV_HOST;
 
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => ({
   plugins: [sveltekit()],
   define: { __APP_VERSION__: JSON.stringify(version) },
   resolve: {
     // fuwa-core (next to this app) uses these too: always this app's copy, so there is one Svelte and one Tauri.
     dedupe: ["svelte", "@tauri-apps/api", "@tauri-apps/plugin-notification", "@tauri-apps/plugin-haptics", "@tauri-apps/plugin-clipboard-manager", "@tauri-apps/plugin-dialog"],
+    conditions: mode === "test" ? ["browser"] : undefined,
   },
   test: {
     environment: "jsdom",

@@ -41,7 +41,7 @@
   const deleting = $derived(nav.askDelete ? itemOf(nav.askDelete) : undefined);
   const deletingGroup = $derived(deleting ? groupOf(deleting) : []);
 
-  let planServices = $state(false);
+  let planServices = false;
   let syncHostStop = $state<(() => void) | undefined>();
 
   onMount(() => {
@@ -125,6 +125,7 @@
       if (bg?.due()) void onDue();
     })();
     return () => {
+      planServices = false;
       stops.forEach((f) => f());
     };
   });
