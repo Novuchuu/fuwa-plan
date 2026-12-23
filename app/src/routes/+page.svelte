@@ -111,13 +111,22 @@
           }
         }
       };
-      const bg = (globalThis as { FuwaBackground?: { due(): boolean; clearDue(): void } }).FuwaBackground;
+      const bg = (globalThis as { FuwaBackground?: { due(): boolean; takeDue(): boolean } }).FuwaBackground;
+      let dueBusy = false;
       const onDue = async () => {
-        await quiet();
+        if (dueBusy) return;
+        let claimed = false;
         try {
-          bg?.clearDue();
+          claimed = bg?.takeDue() === true;
         } catch {
-          /* not the Android shell */
+          return;
+        }
+        if (!claimed) return;
+        dueBusy = true;
+        try {
+          await quiet();
+        } finally {
+          dueBusy = false;
         }
       };
       const onDueEvent = () => void onDue();

@@ -104,6 +104,10 @@ class MainActivity : TauriActivity() {
     fun due(): Boolean = BackgroundSync.due(ctx)
 
     @JavascriptInterface
-    fun clearDue() = BackgroundSync.clearDue(ctx)
+    fun takeDue(): Boolean {
+      if (!BackgroundSync.due(ctx)) return false
+      BackgroundSync.clearDue(ctx)
+      return true
+    }
   }
 }
