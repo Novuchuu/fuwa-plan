@@ -3,6 +3,7 @@ import { dayView, indexDays, dueBox, running, catStats, fireAt, outOfQuiet, free
 import { repeatText } from './fmt';
 import { aliveItems, cleanData, cleanSaved, joinSameCats, DEFAULT_SETTINGS, SYNC_SPEC, type Category, type Item } from './plan';
 import { merge3 } from '@fuwa/core/merge';
+import { readBackup } from './store.svelte';
 
 const S = DEFAULT_SETTINGS;
 let n = 0;
@@ -168,6 +169,22 @@ describe('location', () => {
     const bare = merge3(base, base, { ...base, items: [{ ...item, note: 'hi', mod: 2 }] }, SYNC_SPEC);
     expect(bare.items[0].location).toBeUndefined();
     expect(bare.items[0].note).toBe('hi');
+  });
+});
+
+describe('backup files', () => {
+  it('accepts a manual backup and the desktop daily backup shape', () => {
+    const plan = {
+      cats: [{ id: 'c', name: 'Work', color: '#9BB9CE', order: 0, mod: 1 }],
+      items: [{ id: 'i', kind: 'due' as const, day: '2026-01-01', title: 'Lab', mod: 1 }],
+      settings: S
+    };
+    const daily = readBackup(JSON.stringify(plan));
+    expect(aliveItems(daily.items)[0].title).toBe('Lab');
+    const manual = readBackup(JSON.stringify({ app: 'fuwa-plan', saved: '2026-01-01T00:00:00.000Z', ...plan }));
+    expect(aliveItems(manual.items)[0].title).toBe('Lab');
+    expect(() => readBackup(JSON.stringify({ app: 'fuwa-focus' }))).toThrow();
+    expect(() => readBackup('{')).toThrow();
   });
 });
 

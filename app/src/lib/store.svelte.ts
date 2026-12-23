@@ -364,7 +364,9 @@ export function readBackup(text: string): PlanData {
   } catch {
     throw new Error("That file isn't a Fuwa Plan backup.");
   }
-  if (!raw || typeof raw !== 'object' || (raw as Record<string, unknown>).app !== 'fuwa-plan') throw new Error("That file isn't a Fuwa Plan backup.");
+  if (!raw || typeof raw !== 'object') throw new Error("That file isn't a Fuwa Plan backup.");
+  const app = (raw as Record<string, unknown>).app;
+  if (app !== undefined && app !== 'fuwa-plan') throw new Error("That file isn't a Fuwa Plan backup.");
   return cleanData(raw);
 }
 
