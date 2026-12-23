@@ -39,7 +39,7 @@ vi.mock('$lib/widgets', () => ({
 }));
 
 import Page from './+page.svelte';
-import { P, S, ui, persist } from '$lib/store.svelte';
+import { P, S, ui, persist, addItem } from '$lib/store.svelte';
 import { DEFAULT_SETTINGS } from '$lib/plan';
 
 function resetFirstRun(): void {
@@ -121,5 +121,17 @@ describe('first-run onboarding', () => {
     expect(serviceStarts.desktopReminders).toBe(1);
     expect(serviceStarts.autoSync).toBe(1);
     expect(serviceStarts.pushWidgets).toBeGreaterThanOrEqual(1);
+
+    const hub = serviceStarts.hub;
+    const reminders = serviceStarts.desktopReminders;
+    const auto = serviceStarts.autoSync;
+    persist.may = true;
+    addItem({ kind: 'due', title: 'Later edit', cat: '', note: '', day: ui.today, at: '23:59', rem: [] });
+    await tick();
+    await tick();
+
+    expect(serviceStarts.hub).toBe(hub);
+    expect(serviceStarts.desktopReminders).toBe(reminders);
+    expect(serviceStarts.autoSync).toBe(auto);
   });
 });
