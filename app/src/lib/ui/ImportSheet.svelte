@@ -114,10 +114,10 @@
     offer.kind === 'webcal'
       ? phase === 'ready'
         ? `Downloaded once from ${host}. Fuwa Plan won't check again.`
-        : `Downloads once from ${host}. No subscription — Fuwa won't check again.`
+        : `Downloads once from ${host}. No subscription. Fuwa won't check again.`
       : offer.kind === 'event'
-        ? 'From another app on this device.'
-        : 'From a file on this device.'
+        ? 'From another app on this device. Nothing is uploaded.'
+        : 'From a file on this device. Nothing is uploaded.'
   );
 </script>
 

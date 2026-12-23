@@ -148,7 +148,7 @@
       <span class="hello-mark"><Flower size={56} ring={false} /></span>
       <p class="hello-kicker">Fuwa Plan</p>
       <h2 id="helloTitle" class="hello-title">Hello</h2>
-      <p class="hello-lead">A soft planner for shifts, gigs, classes, and due dates. Stays on your devices — no account, nothing uploaded.</p>
+      <p class="hello-lead">A soft planner for shifts, gigs, classes, and due dates. Your plan stays on your devices. No account, and nothing is uploaded.</p>
       <button type="button" class="hello-go" onclick={startFresh}>Start fresh</button>
       <button type="button" class="hello-quiet" onclick={() => (mode = 'restore')}>Restore a backup</button>
       <button type="button" class="hello-quiet" onclick={openSync}>Sync from my other device</button>
@@ -172,7 +172,7 @@
       <h2 class="hello-title">Sync from my other device</h2>
       <p class="hello-lead">On the same Wi‑Fi, pair with a device that already has your plan. Keep Fuwa Plan open there.</p>
       {#if !can}
-        <p class="hello-hint">Wi‑Fi sync needs the installed app on phone or PC — not this browser preview.</p>
+        <p class="hello-hint">Wi‑Fi sync needs the installed app on phone or PC, not this browser preview.</p>
       {:else}
         {#if pulling}<p class="hello-msg" role="status">Getting your plan…</p>{/if}
         {#if peers.length}
@@ -188,7 +188,7 @@
           </div>
         {:else if showEmpty}
           <div class="hello-panel">
-            <p class="hello-hint">No Fuwa Plan nearby yet. Same Wi‑Fi, with Fuwa Plan open on the other device.</p>
+            <p class="hello-hint">No Fuwa Plan device found yet. Both devices need the same Wi‑Fi, with Fuwa Plan open on the other one.</p>
             <div class="hello-row">
               <button type="button" class="hello-quiet" onclick={retryFind}>Retry</button>
               <button type="button" class="hello-quiet" onclick={() => (mode = 'welcome')}>Back</button>
@@ -213,7 +213,7 @@
             <li class="hello-cat"><span class="hello-dot" style:background={c.color}></span><span class="hello-name">{c.name}</span></li>
           {/each}
         </ul>
-        <p class="hello-hint">Examples — rename or archive what you don't need.</p>
+        <p class="hello-hint">These are examples. Rename any of them, or archive the ones you don't need.</p>
         <button type="button" class="hello-go" onclick={() => finishFresh(false)}>Start with these</button>
         <button type="button" class="hello-quiet" onclick={() => finishFresh(true)}>Start empty</button>
       {:else}

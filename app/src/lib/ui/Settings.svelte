@@ -105,7 +105,7 @@
     expKind === 'csv'
       ? 'Spreadsheet columns other calendars import. Stays on this device.'
       : expKind === 'json'
-        ? 'Your items for another app — not a full backup. Stays on this device.'
+        ? 'Your items for another app, not a full backup. Stays on this device.'
         : '.ics for other calendars. Stays on this device; on a phone you use the share sheet.'
   );
   function openExport() {
@@ -215,7 +215,7 @@
   {#if onDesktopApp()}<p class="note">On a computer, reminders work while Fuwa Plan is open (or in the tray).</p>{/if}
   {#if onPhone() && P.settings.notify && exactAlarmHint}
     {#if exactAlarmExplain}
-      <p class="note">Allow exact alarms if you want reminders on the minute. Skipping is fine — your plan still works.</p>
+      <p class="note">Allow exact alarms if you want reminders on the minute. Skipping is fine, and your plan still works.</p>
       <div class="row">
         <button type="button" class="btn" onclick={openExactAlarmSettings}>Allow exact alarms</button>
         <button type="button" class="btn" onclick={() => (exactAlarmExplain = false)}>Not now</button>
