@@ -18,7 +18,7 @@
   async function focusThis() {
     focusNote = '';
     const opened = await openFocus(item.title);
-    if (!opened) focusNote = "Fuwa Focus isn't on this device. You can add it whenever you like.";
+    if (!opened) focusNote = "Fuwa Focus isn't installed here yet.";
   }
 </script>
 
@@ -33,7 +33,7 @@
 
 {#if item.kind === 'due'}
   {#if item.done}
-    <button type="button" class="big soft" onclick={() => markDone(item, false)}>Done · mark as not done</button>
+    <button type="button" class="big soft" onclick={() => markDone(item, false)}>Mark not done</button>
   {:else}
     <button type="button" class="big" style:background={t.color} onclick={() => { markDone(item); nav.detail = ''; }}><span class="circle"></span>Mark done</button>
   {/if}

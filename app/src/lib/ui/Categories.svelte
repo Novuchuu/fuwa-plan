@@ -91,7 +91,7 @@
   .cat { display: flex; align-items: center; gap: 12px; height: 47px; padding: 0 14px 0 18px; border-top: 1px solid var(--rule); }
   .cat:first-child { border-top: 0; }
   .dot { width: 12px; height: 12px; border-radius: 50%; }
-  .name { flex: 1; font-size: 15px; font-weight: 700; }
+  .name { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .right { font-size: 13px; font-weight: 800; }
   .none { margin: 0; padding: 16px; font-size: 14px; color: var(--soft); }
 </style>

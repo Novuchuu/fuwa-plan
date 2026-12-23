@@ -9,7 +9,7 @@
 
 {#if r.count}
   <section class="run" aria-label="Running now">
-    <div class="head"><span>RUNNING · {r.count}</span>{#if r.endingThisWeek}<span>{r.endingThisWeek} end this week</span>{/if}</div>
+    <div class="head"><span>RUNNING · {r.count}</span>{#if r.endingThisWeek}<span>{r.endingThisWeek} ending this week</span>{/if}</div>
     <div class="chips">
       {#each r.chips as c, i (i)}
         <button type="button" class="chip" class:soon={c.endsSoon} style:border-color={c.endsSoon ? tonesOf(c.cat).ink : 'transparent'} onclick={() => openDetail(c.items[0])}><span class="dot" style:background={tonesOf(c.cat).color}></span>{c.text}</button>
@@ -20,7 +20,7 @@
 
 <style>
   .run { display: flex; flex-direction: column; gap: 6px; }
-  .head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--soft); }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 12px; font-weight: 700; color: var(--soft); }
   .chips { display: flex; gap: 6px; overflow-x: auto; margin-right: -18px; padding-right: 18px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; background: var(--card); border: 2px solid transparent; font-size: 12px; white-space: nowrap; }

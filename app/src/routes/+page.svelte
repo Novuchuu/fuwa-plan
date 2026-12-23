@@ -146,7 +146,7 @@
   <div class="banner"><UpdateBanner s={S} seen={P.device.seen} onseen={(v) => { P.device.seen = v; save(); }} save={() => saver.saveNow()} /></div>
   <main class="scroll" bind:this={scroller}>
     {#if ui.loadError}
-      <div class="err"><b>Your plan couldn't be opened.</b><p>{ui.loadError}</p><p>Nothing was changed. Restore a backup from Settings, or close and open the app again.</p></div>
+      <div class="err"><b>Couldn't open your plan.</b><p>{ui.loadError}</p><p>Nothing was changed. Try Settings, then Restore, or reopen the app.</p></div>
     {:else if nav.view === 'home'}
       {#key ui.today}<Home bind:this={home} {scroller} />{/key}
     {:else if nav.view === 'month'}
