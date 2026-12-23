@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.css';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import HoldMenu from '@fuwa/core/ui/HoldMenu.svelte';
   import Sheet from '@fuwa/core/ui/Sheet.svelte';
   import PairAsk from '@fuwa/core/ui/PairAsk.svelte';
@@ -41,7 +41,7 @@
   const deleting = $derived(nav.askDelete ? itemOf(nav.askDelete) : undefined);
   const deletingGroup = $derived(deleting ? groupOf(deleting) : []);
 
-  let planServices = $state(false);
+  let planServices = false;
   let syncHostStop = $state<(() => void) | undefined>();
 
   onMount(() => {
@@ -84,50 +84,52 @@
   $effect(() => {
     if (!ui.loaded || !P.device.welcomed || planServices) return;
     planServices = true;
-    const stops: (() => void)[] = [startPlanHub()];
-    void (async () => {
-      if (!inbox.offer) await takeOpened();
-      stops.push(startDesktopReminders(), saver.onChange(rescheduleSoon), saver.onChange(pushWidgets));
-      rescheduleSoon();
-      pushWidgets();
-      stops.push(S.startAutoSync());
-      const quiet = async () => {
-        await S.refreshPeers();
-        for (const p of S.sync.peers) {
-          try {
-            await S.syncWith(p.id);
-          } catch {
-            /* The history keeps the failure. There is no notification. */
+    return untrack(() => {
+      const stops: (() => void)[] = [startPlanHub()];
+      void (async () => {
+        if (!inbox.offer) await takeOpened();
+        stops.push(startDesktopReminders(), saver.onChange(rescheduleSoon), saver.onChange(pushWidgets));
+        rescheduleSoon();
+        pushWidgets();
+        stops.push(S.startAutoSync());
+        const quiet = async () => {
+          await S.refreshPeers();
+          for (const p of S.sync.peers) {
+            try {
+              await S.syncWith(p.id);
+            } catch {
+              /* The history keeps the failure. There is no notification. */
+            }
           }
-        }
+        };
+        const bg = (globalThis as { FuwaBackground?: { due(): boolean; takeDue(): boolean } }).FuwaBackground;
+        let dueBusy = false;
+        const onDue = async () => {
+          if (dueBusy) return;
+          let claimed = false;
+          try {
+            claimed = bg?.takeDue() === true;
+          } catch {
+            return;
+          }
+          if (!claimed) return;
+          dueBusy = true;
+          try {
+            await quiet();
+          } finally {
+            dueBusy = false;
+          }
+        };
+        const onDueEvent = () => void onDue();
+        window.addEventListener('fuwa-background-due', onDueEvent);
+        stops.push(() => window.removeEventListener('fuwa-background-due', onDueEvent));
+        if (bg?.due()) void onDue();
+      })();
+      return () => {
+        planServices = false;
+        stops.forEach((f) => f());
       };
-      const bg = (globalThis as { FuwaBackground?: { due(): boolean; takeDue(): boolean } }).FuwaBackground;
-      let dueBusy = false;
-      const onDue = async () => {
-        if (dueBusy) return;
-        let claimed = false;
-        try {
-          claimed = bg?.takeDue() === true;
-        } catch {
-          return;
-        }
-        if (!claimed) return;
-        dueBusy = true;
-        try {
-          await quiet();
-        } finally {
-          dueBusy = false;
-        }
-      };
-      const onDueEvent = () => void onDue();
-      window.addEventListener('fuwa-background-due', onDueEvent);
-      stops.push(() => window.removeEventListener('fuwa-background-due', onDueEvent));
-      if (bg?.due()) void onDue();
-    })();
-    return () => {
-      planServices = false;
-      stops.forEach((f) => f());
-    };
+    });
   });
 </script>
 
