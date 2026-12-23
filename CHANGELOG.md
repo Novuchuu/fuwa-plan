@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed: after onboarding, reminders, widgets, and automatic sync sometimes never started** because the Fuwa Hub inbox and the rest of the background services shared one startup flag (fuwa-plan).
+
 ## [0.4.7] - 2026-12-17
 
 - Fixed the local network address used for six-digit discovery and QR pairing on Linux and Android. If discovery fails, enter the six digits and the local address shown alongside them.
