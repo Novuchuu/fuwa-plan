@@ -200,7 +200,7 @@
   <div class="chips">
     {#each liveCats() as c (c.id)}
       {@const ct = tonesOf(c.id)}
-      <button type="button" class="chip" class:on={cat === c.id} style:--c={ct.color} style:--tint={ct.tint} aria-pressed={cat === c.id} onclick={() => (cat = c.id)}><i style:background={ct.color}></i>{c.name}</button>
+      <button type="button" class="chip" class:on={cat === c.id} style:--c={ct.color} style:--tint={ct.tint} aria-pressed={cat === c.id} onclick={() => (cat = c.id)}><i style:background={ct.color}></i><span class="chip-name">{c.name}</span></button>
     {/each}
     <button type="button" class="chip new" onclick={() => (newCat = true)}>+ New</button>
   </div>
@@ -368,8 +368,9 @@
   .loc::placeholder { color: var(--fainter); }
   .label { margin-top: 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { display: flex; align-items: center; gap: 6px; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid transparent; background: var(--card); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chip i { width: 9px; height: 9px; border-radius: 50%; }
+  .chip { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; height: 36px; padding: 0 12px; border-radius: 18px; border: 2px solid transparent; background: var(--card); font-size: 13px; }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chip.on { border-color: var(--c); background: var(--tint); font-weight: 800; }
   .chip.new { border: 1.5px dashed var(--dash); background: transparent; color: var(--soft); }
   .kinds { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); }
