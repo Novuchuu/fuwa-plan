@@ -113,11 +113,11 @@
   const sourceNote = $derived(
     offer.kind === 'webcal'
       ? phase === 'ready'
-        ? `Downloaded once from ${host}. Fuwa Plan does not subscribe or check again.`
-        : `This downloads the calendar once from ${host}. Fuwa Plan does not subscribe, and it does not check again.`
+        ? `Downloaded once from ${host}. Fuwa Plan won't check again.`
+        : `Downloads once from ${host}. No subscription — Fuwa won't check again.`
       : offer.kind === 'event'
-        ? 'From another app, on this device. Nothing is uploaded.'
-        : 'From a file on this device. Nothing is uploaded.'
+        ? 'From another app on this device.'
+        : 'From a file on this device.'
   );
 </script>
 
@@ -169,8 +169,8 @@
       </div>
     {/if}
 
-    {#if trimmed}<p class="imp-note">This is the first part of a long repeat. Fuwa Plan does not keep watching for more.</p>{/if}
-    {#if updates && many}<p class="imp-note">Ones already in your plan are updated, not copied.</p>{/if}
+    {#if trimmed}<p class="imp-note">Only the first part of a long repeat is imported. Fuwa won't watch for more.</p>{/if}
+    {#if updates && many}<p class="imp-note">Matches update what's already in your plan.</p>{/if}
 
     <p class="imp-label">CATEGORY</p>
     <div class="imp-chips">

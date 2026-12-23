@@ -18,7 +18,7 @@
   {@const left = leftLabel(it, ui.today, ui.now)}
   <div class="row" class:overdue use:press={{ tap: () => openDetail(it), items: () => quickActions(it), label: it.title }} role="button" tabindex="0" aria-label="{it.title}, {overdue ? 'overdue' : 'due ' + when(it)}">
     <div class="line">
-      <button type="button" class="circle" style:border-color={overdue ? 'var(--red)' : t.color} aria-label="Mark {it.title} finished" aria-expanded={nav.ticking === 'box:' + it.id} onclick={() => (nav.ticking = nav.ticking === 'box:' + it.id ? '' : 'box:' + it.id)}></button>
+      <button type="button" class="circle" style:border-color={overdue ? 'var(--red)' : t.color} aria-label="Mark {it.title} done" aria-expanded={nav.ticking === 'box:' + it.id} onclick={() => (nav.ticking = nav.ticking === 'box:' + it.id ? '' : 'box:' + it.id)}></button>
       <span class="what"><b>{it.title}</b> · <span class="soft">{overdue ? dateShort(it.day, '') : when(it)}</span></span>
       {#if overdue}<span class="left red">overdue</span>{:else}<span class="left" style:color={left === '1d' || left === 'today' || left.endsWith('h') ? t.ink : 'var(--faint)'}>{left}</span>{/if}
     </div>
@@ -43,7 +43,7 @@
 
 <style>
   .box { background: var(--card); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
-  .head { padding: 8px 12px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--soft); }
+  .head { padding: 8px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--soft); }
   .red { color: var(--red); }
   .row { border-top: 1px solid var(--rule); }
   .row.overdue { background: rgba(224, 54, 60, 0.06); }

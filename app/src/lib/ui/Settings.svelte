@@ -103,10 +103,10 @@
   let importPick = $state<HTMLInputElement>();
   const expNote = $derived(
     expKind === 'csv'
-      ? 'A spreadsheet for Google Calendar, Outlook or Excel. The columns are the ones those calendars import. It stays on this device.'
+      ? 'Spreadsheet columns other calendars import. Stays on this device.'
       : expKind === 'json'
-        ? 'The items themselves, for another app or a tool. It stays on this device. It is not a full backup.'
-        : 'An .ics file other calendars can open. It stays on this device. On a computer you choose where to save it. On a phone it opens the share sheet.'
+        ? 'Your items for another app — not a full backup. Stays on this device.'
+        : '.ics for other calendars. Stays on this device; on a phone you use the share sheet.'
   );
   function openExport() {
     icsFrom = ui.today;
@@ -174,7 +174,7 @@
 
 <div class="set">
   <h2>SYNC</h2>
-  <div class="group">{@render row('Paired devices', peersText, 'sync')}{@render row('Pair a new device', '', 'sync')}</div>
+  <div class="group">{@render row('Devices & pairing', peersText, 'sync')}</div>
   <h2>REMINDERS</h2>
   <div class="group">
     {@render row('Notifications', P.settings.notify ? 'On' : 'Off', 'notify')}
@@ -206,16 +206,16 @@
 </div>
 
 <Sheet open={open === 'sync'} onclose={close} label="Sync">
-  {#if open === 'sync'}<SyncPage s={S} appName="Fuwa Plan" what="Everything syncs: categories, what's planned, notes and settings." />{/if}
+  {#if open === 'sync'}<SyncPage s={S} appName="Fuwa Plan" what="Categories, items, notes, and settings all sync." />{/if}
 </Sheet>
 
 <Sheet open={open === 'notify'} onclose={close} label="Notifications">
   <b class="st">Notifications</b>
-  <label class="tg"><span>Remind me<small>Each item's reminders, on this device</small></span><input type="checkbox" checked={P.settings.notify} onchange={(e) => toggleNotify(e.currentTarget.checked)} /></label>
-  {#if onDesktopApp()}<p class="note">On a computer, reminders come while Fuwa Plan is open (or in the tray).</p>{/if}
+  <label class="tg"><span>Remind me<small>Per-item reminders on this device</small></span><input type="checkbox" checked={P.settings.notify} onchange={(e) => toggleNotify(e.currentTarget.checked)} /></label>
+  {#if onDesktopApp()}<p class="note">On a computer, reminders work while Fuwa Plan is open (or in the tray).</p>{/if}
   {#if onPhone() && P.settings.notify && exactAlarmHint}
     {#if exactAlarmExplain}
-      <p class="note">For reminders to land at the exact minute, Android needs permission for exact alarms. Your calendar and tasks still work if you skip this.</p>
+      <p class="note">Allow exact alarms if you want reminders on the minute. Skipping is fine — your plan still works.</p>
       <div class="row">
         <button type="button" class="btn" onclick={openExactAlarmSettings}>Allow exact alarms</button>
         <button type="button" class="btn" onclick={() => (exactAlarmExplain = false)}>Not now</button>
@@ -274,9 +274,9 @@
   <p class="note">{expNote}</p>
   <label class="ics-when"><span>From</span><input type="date" bind:value={icsFrom} /></label>
   <label class="ics-when"><span>To</span><input type="date" bind:value={icsTo} /></label>
-  <label class="tg"><span>Events<small>Shifts, classes, one moment</small></span><input type="checkbox" bind:checked={icsEvents} /></label>
-  <label class="tg"><span>Due<small>All day, or at the time it's due</small></span><input type="checkbox" bind:checked={icsDue} /></label>
-  <label class="tg"><span>Start & end<small>Including ones that run for days</small></span><input type="checkbox" bind:checked={icsSpans} /></label>
+  <label class="tg"><span>Events<small>Shifts, classes, one-off moments</small></span><input type="checkbox" bind:checked={icsEvents} /></label>
+  <label class="tg"><span>Due<small>All day or timed</small></span><input type="checkbox" bind:checked={icsDue} /></label>
+  <label class="tg"><span>Start & end<small>Including multi-day spans</small></span><input type="checkbox" bind:checked={icsSpans} /></label>
   <button type="button" class="btn dark" onclick={runExport}>Export</button>
   {#if icsMsg}<p class="note" role="status">{icsMsg}</p>{/if}
 </Sheet>
@@ -284,13 +284,13 @@
 <Sheet open={open === 'restore'} onclose={() => { close(); pending = null; restoreMsg = ''; }} label="Restore from a file">
   <b class="st">Restore from a file</b>
   {#if pending}
-    <p class="note">This backup has {pending.items.length} things in {pending.cats.length} categories. Restoring replaces what's on this device{S.sync.peers.length ? ' (and your paired devices, at the next sync)' : ''}.</p>
+    <p class="note">{pending.items.length} items in {pending.cats.length} categories. This replaces what's on this device{S.sync.peers.length ? ', then syncs to paired devices' : ''}.</p>
     <div class="btns">
       <button type="button" class="btn" onclick={() => (pending = null)}>Cancel</button>
       <button type="button" class="btn dark" onclick={() => { if (pending) restore(pending); pending = null; close(); toast('Restored'); }}>Restore</button>
     </div>
   {:else}
-    <p class="note">Pick a Fuwa Plan backup (a .json file from Back up now).</p>
+    <p class="note">Choose a .json backup from Back up now.</p>
     <label class="btn dark file">Choose a file<input type="file" accept=".json,application/json" onchange={pickFile} /></label>
     {#if onDesktopApp()}<button type="button" class="btn" onclick={() => openBackups()}>Open the daily backups folder</button>{/if}
     {#if restoreMsg}<p class="note err">{restoreMsg}</p>{/if}
@@ -316,7 +316,7 @@
 <Sheet open={open === 'update'} onclose={() => { close(); updMsg = ''; }} label="Updates">
   <b class="st">Updates</b>
   {#if upd}
-    <p class="note">{upd.newer ? `An update is ready (${when(upd.changed)}).` : `Built ${when(upd.built)}.`} Fuwa Plan closes, rebuilds (a few minutes) and opens again.</p>
+    <p class="note">{upd.newer ? `Update ready (${when(upd.changed)}).` : `Built ${when(upd.built)}.`} Fuwa Plan closes, rebuilds for a few minutes, then opens again.</p>
     <div class="btns">
       <button type="button" class="btn" onclick={() => checkUpdates()}>Check</button>
       <button type="button" class="btn dark" onclick={runUpdate}>{upd.newer ? 'Update now' : 'Rebuild anyway'}</button>

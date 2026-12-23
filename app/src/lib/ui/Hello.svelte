@@ -148,14 +148,14 @@
       <span class="hello-mark"><Flower size={56} ring={false} /></span>
       <p class="hello-kicker">Fuwa Plan</p>
       <h2 id="helloTitle" class="hello-title">Hello</h2>
-      <p class="hello-lead">A soft planner for shifts, gigs, classes and due dates. Your plan stays on your devices. Nothing is uploaded, and there is no account.</p>
+      <p class="hello-lead">A soft planner for shifts, gigs, classes, and due dates. Stays on your devices — no account, nothing uploaded.</p>
       <button type="button" class="hello-go" onclick={startFresh}>Start fresh</button>
       <button type="button" class="hello-quiet" onclick={() => (mode = 'restore')}>Restore a backup</button>
       <button type="button" class="hello-quiet" onclick={openSync}>Sync from my other device</button>
     {:else if mode === 'restore'}
       <button type="button" class="hello-back" onclick={() => (mode = 'welcome')}>‹ Back</button>
       <h2 class="hello-title">Restore a backup</h2>
-      <p class="hello-lead">Choose a Fuwa Plan backup file. Your categories and items come back onto this device.</p>
+      <p class="hello-lead">Choose a Fuwa Plan backup (.json). Your categories and items come back here.</p>
       {#if pending}
         <p class="hello-hint">{pendingName}: {aliveItems(pending.items).length} items, {pending.cats.length} categories</p>
         <div class="hello-row">
@@ -170,9 +170,9 @@
     {:else if mode === 'sync'}
       <button type="button" class="hello-back" onclick={() => (mode = 'welcome')}>‹ Back</button>
       <h2 class="hello-title">Sync from my other device</h2>
-      <p class="hello-lead">Pair with a device that already has your plan, on the same Wi‑Fi. Fuwa Plan must be open there too.</p>
+      <p class="hello-lead">On the same Wi‑Fi, pair with a device that already has your plan. Keep Fuwa Plan open there.</p>
       {#if !can}
-        <p class="hello-hint">Wi‑Fi sync works in the installed app on your phone and PC, not in the browser preview.</p>
+        <p class="hello-hint">Wi‑Fi sync needs the installed app on phone or PC — not this browser preview.</p>
       {:else}
         {#if pulling}<p class="hello-msg" role="status">Getting your plan…</p>{/if}
         {#if peers.length}
@@ -188,7 +188,7 @@
           </div>
         {:else if showEmpty}
           <div class="hello-panel">
-            <p class="hello-hint">No Fuwa Plan device found yet. Both devices need the same Wi‑Fi, with Fuwa Plan open on the other one.</p>
+            <p class="hello-hint">No Fuwa Plan nearby yet. Same Wi‑Fi, with Fuwa Plan open on the other device.</p>
             <div class="hello-row">
               <button type="button" class="hello-quiet" onclick={retryFind}>Retry</button>
               <button type="button" class="hello-quiet" onclick={() => (mode = 'welcome')}>Back</button>
@@ -199,7 +199,7 @@
         {/if}
         {#if syncMsg}<p class="hello-msg" role="status">{syncMsg}</p>{/if}
         <div class="hello-sync-wrap">
-          <SyncPage s={S} appName="Fuwa Plan" what="Everything syncs: categories, what's planned, notes and settings." />
+          <SyncPage s={S} appName="Fuwa Plan" what="Categories, items, notes, and settings all sync." />
         </div>
       {/if}
     {:else}
@@ -213,7 +213,7 @@
             <li class="hello-cat"><span class="hello-dot" style:background={c.color}></span><span class="hello-name">{c.name}</span></li>
           {/each}
         </ul>
-        <p class="hello-hint">These are examples. Rename any of them, or archive the ones you don't need.</p>
+        <p class="hello-hint">Examples — rename or archive what you don't need.</p>
         <button type="button" class="hello-go" onclick={() => finishFresh(false)}>Start with these</button>
         <button type="button" class="hello-quiet" onclick={() => finishFresh(true)}>Start empty</button>
       {:else}
