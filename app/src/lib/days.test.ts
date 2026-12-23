@@ -184,6 +184,7 @@ describe('backup files', () => {
     const manual = readBackup(JSON.stringify({ app: 'fuwa-plan', saved: '2026-01-01T00:00:00.000Z', ...plan }));
     expect(aliveItems(manual.items)[0].title).toBe('Lab');
     expect(() => readBackup(JSON.stringify({ app: 'fuwa-focus' }))).toThrow();
+    expect(() => readBackup(JSON.stringify({}))).toThrow();
     expect(() => readBackup('{')).toThrow();
   });
 });
