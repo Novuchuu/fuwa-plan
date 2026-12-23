@@ -125,7 +125,6 @@
       if (bg?.due()) void onDue();
     })();
     return () => {
-      planServices = false;
       stops.forEach((f) => f());
     };
   });
